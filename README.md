@@ -48,8 +48,6 @@ python -m pip install -r requirements.txt
 python reproductions/tracking/elife_linear.py --out build/linear
 ```
 
-Download the [interactive study built with CANNs](https://github.com/StarPlatinummmmm/A-CANN-eLife-2024/releases/tag/canns-backend-1) and open `studies/elife/index.html` inside the extracted site.
-
 See the [reproduction guide](REPRODUCIBILITY.md) to build the interactive figures, and the [result-to-code map](COVERAGE.md) to find the simulation and readout for each result.
 
 ## Independent Experimental References
