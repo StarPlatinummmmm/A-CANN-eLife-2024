@@ -6,7 +6,7 @@
   document.head.append(dataScript);
 
   function mount(d) {
-    const green='#167669', rust='#b65832', ink='#24333b', grid='#77898c';
+    const blue='#2266cc', rust='#b65832', ink='#24333b', grid='#77898c';
     const names=['Traveling wave','Oscillatory tracking','Smooth tracking'];
     const notes=[
       "At weak input, adaptation drives the bump around the ring faster than the animal moves.",
@@ -67,8 +67,8 @@
         input.push([X(x),Y(d.alpha[choice]*Math.exp(-circ*circ/(4*d.width*d.width)))]);
       });
       path(wave,[[l,b],...response,[r,b]],'#dcefe7',1,true);
-      path(wave,response,green,4.2);wave.setLineDash([5,4]);path(wave,input,rust,3.5);wave.setLineDash([]);
-      mark(X(peak),Y(row[d.peakIndex[choice][frame]]*d.uMax/255),green);
+      path(wave,response,blue,4.2);wave.setLineDash([5,4]);path(wave,input,rust,3.5);wave.setLineDash([]);
+      mark(X(peak),Y(row[d.peakIndex[choice][frame]]*d.uMax/255),blue);
       mark(X(stim),Y(d.alpha[choice]),rust);
       label(wave,'Absolute position (rad)',l,ht-9);
       label(wave,'Cue '+stim.toFixed(2)+'    Bump '+peak.toFixed(2)+' rad',r,30,'right',18);
@@ -91,7 +91,7 @@
         mark(T(frame),P(angles[frame]),color);
       }
       drawRingTrace(d.input,rust,3.3,[5,4]);
-      drawRingTrace(peakAngles[choice],green,4.0,[]);
+      drawRingTrace(peakAngles[choice],blue,4.0,[]);
       seek.value=frame;box.querySelector('.alpha-time').value=time+' ms';
     }
     function tick(now){

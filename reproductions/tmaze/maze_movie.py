@@ -60,8 +60,7 @@ def movie(data, out, encoder, *, adaptation=False):
         fields = data["adaptation"]
         stem = "t-maze-sfa"
         prefix = "maze-sfa-frames"
-    palette = LinearSegmentedColormap.from_list("maze",["#193850","#22556A","#287779",
-                                                "#4E9988","#84B99A","#BBD5A8","#F4E5A8"])
+    palette = matplotlib.colormaps["jet"]
     if adaptation:
         palette = LinearSegmentedColormap.from_list("sfa",["#302D47","#554964","#825F76",
                                                            "#AB7C83","#D4A18D","#F4D6AF"])
@@ -134,10 +133,9 @@ def field_atlas(data, out):
     peaks = [int(np.argmin(abs(time-p))) for p in data["peaks"]]
     y, x = np.unravel_index(rates[peaks[0]].argmax(), mask.shape)
     probe = feedback[:,y,x]
-    for name, frames, colors in [
-            ("r", rates, ["#193850","#22556A","#287779","#4E9988","#84B99A","#BBD5A8","#F4E5A8"]),
-            ("v", feedback, ["#302D47","#554964","#825F76","#AB7C83","#D4A18D","#F4D6AF"])]:
-        lut = np.uint8(255*LinearSegmentedColormap.from_list(name,colors)(np.linspace(0,1,256))[:,:3])
+    sfa = LinearSegmentedColormap.from_list("sfa", ["#302D47","#554964","#825F76","#AB7C83","#D4A18D","#F4D6AF"])
+    for name, frames, palette in [("r", rates, matplotlib.colormaps["jet"]), ("v", feedback, sfa)]:
+        lut = np.uint8(255*palette(np.linspace(0,1,256))[:,:3])
         atlas = Image.new("RGB",(width*columns,height*rows),"white")
         maximum = frames.max()
         for i, field in enumerate(frames):

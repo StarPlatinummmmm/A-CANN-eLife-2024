@@ -69,10 +69,11 @@ details { margin-top: 12px; }summary { color: var(--link); cursor: pointer; font
 .resources,.return { margin-top: 8px; }
 .bump-plots canvas { display: block; width: 100%; height: clamp(225px,23vw,295px); }
 .bump-plots h3 { text-align: left; margin: 10px 0; }.peak-guide { margin: 10px 8px 18px; }
-.forward { color: #08695e; }.reverse { color: #a2452e; }
+.forward { color: #2266cc; }.reverse { color: #a2452e; }
 [data-chart="sweep"] { max-width: 740px; }[data-chart="sweep"] canvas { width: 100%; }
 .maze-stage { position: relative; width:min(100%,calc(var(--panel-height) * 648 / 548)); margin-inline:auto; aspect-ratio: 648 / 548; }.maze-stage>* { position: absolute; inset: 0; width: 100%; height: 100%; }
-.v-scale { display: flex; align-items: center; gap: 6px; }.v-scale i { width: 90px; height: 8px; background: linear-gradient(to right,#302D47,#554964,#825F76,#AB7C83,#D4A18D,#F4D6AF); }
+.v-scale, .r-scale { display: flex; align-items: center; gap: 6px; }.r-scale i { width: 90px; height: 8px; background: linear-gradient(to right,#000080,#0000ff 11%,#0080ff 25%,#00ffff 37.5%,#7bff7b 50%,#ffff00 64%,#ff6800 80%,#ff0000 90%,#800000); }
+.v-scale i { width: 90px; height: 8px; background: linear-gradient(to right,#302D47,#554964,#825F76,#AB7C83,#D4A18D,#F4D6AF); }
 .maze-film details img { max-width: 650px; }.subhead { margin-bottom: 12px; }
 footer p { margin-top: 9px; }.return { display: inline-block; }
 @media(max-width:650px) {

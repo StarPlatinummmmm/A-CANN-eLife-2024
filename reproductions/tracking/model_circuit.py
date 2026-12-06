@@ -112,7 +112,7 @@ def adaptation():
     # Exact response of tau_V dV/dt = -V + mU to a unit square pulse.
     v = 1 - np.exp(-np.clip(t-onset, 0, offset-onset))
     v *= np.exp(-np.maximum(t-offset, 0))
-    ax.plot([0, onset, onset, offset, offset, 6], [0,0,1,1,0,0], color=GREEN,
+    ax.plot([0, onset, onset, offset, offset, 6], [0,0,1,1,0,0], color="#2266cc",
             lw=2.8, label=r"Cell drive $U_i/A$")
     ax.plot(t, v, color=ORANGE, lw=3.2, label=r"Adaptation $V_i/(mA)$")
     ax.set(xlim=(0,6), ylim=(-.04,1.65), yticks=[0,.5,1], xticks=[0,2,4,6],

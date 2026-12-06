@@ -18,7 +18,7 @@ async function startMaze(data) {
   try {
     sheets = await Promise.all(['maze-pair-r.png','maze-pair-v-linear.png'].map(async name => {
       const sheet = new Image();
-      sheet.src = new URL('atlas/joint-study/'+name+'?v=plates2', mediaRoot);
+      sheet.src = new URL('atlas/joint-study/'+name+'?v=rate-jet', mediaRoot);
       await sheet.decode();
       return sheet;
     }));
@@ -104,7 +104,7 @@ document.head.append(traceScript);
 function startViewer(d) {
   const views = Array.from(document.querySelectorAll('[data-chart]'));
   const W = 560, H = 288, left = 69, right = 528, top = 23, bottom = 222;
-  const green = '#167669', orange = '#b65832', text = '#253f40';
+  const blue = '#2266cc', orange = '#b65832', text = '#253f40';
   const last = d.t.length - 1;
   const scale = (value, a, b, c, e) => c + (value - a) * (e - c) / (b - a);
   const X = (v, a, b) => scale(v, a, b, left, right);
@@ -178,7 +178,7 @@ function startViewer(d) {
         c.setLineDash([4,3]);line(c,xAt(0),T,xAt(0),B,purple);c.setLineDash([]);
         line(c,xAt(d.input[frame]),T,xAt(d.input[frame]),B,orange,2.6);
         c.save();c.beginPath();c.rect(L,T,R-L,B-T);c.clip();
-        curve(d.pos,ys,green,3.2);c.restore();
+        curve(d.pos,ys,blue,3.2);c.restore();
         dot(c,xAt(0),yAt(rate),purple);
       }else{
         if(!phasePlot){
@@ -188,7 +188,7 @@ function startViewer(d) {
         }
         // Both panels use the same event index, x transform, shape and reveal time.
         for(const [i,angle,forward] of d.events){
-          const color=i<=frame?(forward?green:orange):(forward?'#afcfc7':'#dfc9be');
+          const color=i<=frame?(forward?blue:orange):(forward?'#bcd1ef':'#dfc9be');
           dot(c,xAt(d.t[i]),yAt(phasePlot?angle:zeroRates[i]),color,!forward,narrow?2.7:4);
         }
       }
@@ -199,13 +199,25 @@ function startViewer(d) {
   const heat=document.createElement('canvas');
   heat.width=d.t.length; heat.height=150;
   const hc=heat.getContext('2d'), pixels=hc.createImageData(heat.width,heat.height);
+  // Interpolate the channel breakpoints of the standard jet color map.
+  const channels = [
+    [[0,0],[.35,0],[.66,1],[.89,1],[1,.5]],
+    [[0,0],[.125,0],[.375,1],[.64,1],[.91,0],[1,0]],
+    [[0,.5],[.11,1],[.34,1],[.65,0],[1,0]]
+  ];
+  const jet = Array.from({length:256}, (_, i) => channels.map(stops => {
+    const u = i / 255, j = stops.findIndex(([x]) => x >= u);
+    if (!j) return Math.round(255 * stops[0][1]);
+    const [x0,y0] = stops[j-1], [x1,y1] = stops[j];
+    return Math.round(255 * (y0 + (y1-y0)*(u-x0)/(x1-x0)));
+  }).concat(255));
   for(let t=0;t<heat.width;t++)for(let y=0;y<heat.height;y++){
     const pos=d.input[t]+scale(y,0,heat.height-1,1.15,-1.15);
     const index=(pos-d.pos[0])/(d.pos[1]-d.pos[0]);
     const i=Math.floor(index), f=index-i;
     const a=((d.activity[t][i]||0)*(1-f)+(d.activity[t][i+1]||0)*f)/255;
     const k=(y*heat.width+t)*4;
-    pixels.data.set([20+226*a,48+157*a,57+55*a,255],k);
+    pixels.data.set(jet[Math.round(255*a)],k);
   }
   hc.putImageData(pixels,0,0);
   function sweep(c) {

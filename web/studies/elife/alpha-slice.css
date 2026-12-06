@@ -11,7 +11,7 @@
 .slice-views .alpha-motion,.slice-views .motion-poster { width:min(100%,calc(var(--panel-height) * 172 / 148)); aspect-ratio:172 / 148; object-fit:contain; margin-inline:auto; }
 .slice-views figcaption { padding-top:7px; text-align:center; font-size:.94rem; }
 .curve-key { display:inline-block; white-space:nowrap; margin:0 .3em; }
-.curve-key::before { content:""; display:inline-block; width:1.3em; vertical-align:middle; margin-right:.3em; border-top:3px solid #167669; }
+.curve-key::before { content:""; display:inline-block; width:1.3em; vertical-align:middle; margin-right:.3em; border-top:3px solid #2266cc; }
 .curve-key.input::before { border-top:3px dashed #b65832; }
 .slice .transport { border-radius:0; }.alpha-reading { padding:8px 14px; font-size:.93rem; }
 @media(max-width:650px){.slice-views figure{padding:9px 3px}.slice-top{padding:10px}}

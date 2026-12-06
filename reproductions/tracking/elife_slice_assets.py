@@ -37,11 +37,11 @@ def poster(data, directory):
     cue = np.array(data["input"])
     distance = (x-cue[idx]+np.pi)%(2*np.pi)-np.pi
     fig, (profile, history) = plt.subplots(2,1,figsize=(6,5.1),layout="constrained")
-    profile.plot(x,u,color="#167669")
+    profile.plot(x,u,color="#2266cc")
     profile.plot(x,data["alpha"][0]*np.exp(-distance**2/(4*data["width"]**2)),"--",color="#b65832")
     profile.set(xlim=(-np.pi,np.pi),ylabel="Amplitude",xlabel="Ring position (rad)")
     t = np.arange(idx+1)*data["stepMs"]
-    for values, style, color in [(x[data["peakIndex"][0]],"-","#167669"),(cue,"--","#b65832")]:
+    for values, style, color in [(x[data["peakIndex"][0]],"-","#2266cc"),(cue,"--","#b65832")]:
         for segment in np.split(np.arange(idx+1),np.flatnonzero(abs(np.diff(values[:idx+1]))>np.pi)+1):
             history.plot(t[segment],values[segment],style,color=color)
     history.set(xlim=(0,(len(cue)-1)*data["stepMs"]),ylim=(-np.pi,np.pi),

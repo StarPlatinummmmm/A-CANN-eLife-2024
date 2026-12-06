@@ -23,7 +23,7 @@ def regime_movie(atlas, out):
     fig, axes = plt.subplots(1, 3, figsize=(11, 3.2), layout="constrained", sharey=True)
     artists = []
     for j, (ax, name) in enumerate(zip(axes, ["Traveling wave", "Oscillatory tracking", "Smooth tracking"])):
-        net, = ax.plot(x, u[j, 0], color="#126d65", lw=2.8, label="Network drive")
+        net, = ax.plot(x, u[j, 0], color="#2266cc", lw=2.8, label="Network drive")
         cue, = ax.plot([], [], "--", color="#a84d2c", lw=2, label="Position input")
         ax.set(title=f"{name}   α = {d['alpha'][j]}", xlabel="Ring position (rad)", xlim=(-np.pi,np.pi),
                ylim=(0, max(d["uMax"], max(d["alpha"]))*1.1))
@@ -56,11 +56,11 @@ def cell_movie(mbar, out):
     probe = rate[:,64]
     x = np.linspace(-np.pi,np.pi,128,endpoint=False)
     fig,(pop,cell)=plt.subplots(1,2,figsize=(8,3.2),layout="constrained")
-    line, = pop.plot(x,rate[0],color="#126d65",lw=2.7)
+    line, = pop.plot(x,rate[0],color="#2266cc",lw=2.7)
     pos=pop.axvline(cue[0],color="#a84d2c",ls="--",label="Position input")
     pop.set(title="Population",xlabel="Preferred position (rad)",ylabel="Firing rate (Hz)",ylim=(0,rate.max()*1.08))
     pop.legend(fontsize=8)
-    trail, = cell.plot([],[],color="#126d65",lw=2.4)
+    trail, = cell.plot([],[],color="#2266cc",lw=2.4)
     cell.set(title="Cell with field center at zero",xlabel="Time from input crossing (ms)",ylabel="Firing rate (Hz)",
              xlim=(-1000,1000),ylim=(0,probe.max()*1.08))
     writer=FFMpegWriter(fps=30,codec="libx264",extra_args=["-pix_fmt","yuv420p"])

@@ -16,7 +16,7 @@ from scipy.signal import find_peaks
 
 WIDTH, HEIGHT = 720, 480
 N_FRAMES, DURATION_MS = 62, 80
-INK, TEAL, CUE, RULE = "#243947", "#126d65", "#ad482b", "#c5d0d3"
+INK, BLUE, CUE, RULE = "#243947", "#2266cc", "#ad482b", "#c5d0d3"
 # Each panel occupies about 100 mm of a 210 mm figure.
 FONT = ImageFont.truetype(font_manager.findfont("DejaVu Sans"), round(8 / 72 * WIDTH / (100 / 25.4)))
 
@@ -52,14 +52,14 @@ def linear_frames(atlas):
         points = list(zip(px.tolist(), (base - amplitude*rates).round().astype(int).tolist()))
         frame = Image.new("RGB", (WIDTH, HEIGHT), "white")
         d = ImageDraw.Draw(frame)
-        text(d, (85, 38), "Population firing rate", "lm", TEAL)
+        text(d, (85, 38), "Population firing rate", "lm", BLUE)
         text(d, (673, 38), "Moving input  →", "rm", CUE)
         for value in (0, .5, 1):
             y = base-amplitude*value
             d.line((81,y,673,y), fill="#e2e8e9", width=1)
             text(d, (73,y), f"{value:g}", "rm")
-        d.polygon([(85,base), *points, (673,base)], fill="#d1ece3")
-        d.line(points, fill=TEAL, width=5, joint="curve")
+        d.polygon([(85,base), *points, (673,base)], fill="#deebfc")
+        d.line(points, fill=BLUE, width=5, joint="curve")
         center = int(px[len(px)//2])
         for y in range(80, base, 12):
             d.line((center,y,center,min(y+6,base)), fill=CUE, width=3)
@@ -90,6 +90,7 @@ def maze_frames(atlas):
         sheet = image.convert("RGB")
     scale = 2
     left, top = (WIDTH-scale*w)//2, 83
+    ramp = (matplotlib.colormaps["jet"](np.linspace(0,1,77))[:,:3] * 255).astype("uint8")
     for index in np.linspace(start, stop, N_FRAMES, endpoint=False):
         i = round(index)
         x, y = i%columns*w, i//columns*h
@@ -104,11 +105,10 @@ def maze_frames(atlas):
         sx = WIDTH//2 - 22
         d.polygon([(sx-13,sy-6),(sx-13,sy+6),(sx,sy)], fill=CUE, outline="white", width=2)
         text(d,(WIDTH//2,454),"Firing rate", "rm")
-        ramp = ["#193850","#22556a","#287779","#4e9988","#84b99a","#bbd5a8","#f4e5a8"]
         text(d,(WIDTH//2+10,454),"Low","lm")
         for k,color in enumerate(ramp):
-            x0=WIDTH//2+57+11*k
-            d.rectangle((x0,450,x0+10,458),fill=color)
+            x0=WIDTH//2+57+k
+            d.line((x0,450,x0,458),fill=tuple(color))
         text(d,(WIDTH//2+143,454),"High","lm")
         yield frame
 
