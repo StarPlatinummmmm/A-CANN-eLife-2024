@@ -1,0 +1,88 @@
+:root {
+  color-scheme: light;
+  --ink: #273e59;
+  --body: #445268;
+  --dim: #5c6979;
+  --link: #146baa;
+  --navy: #334c70;
+  --line: #dce3eb;
+  --tint: #f4f7fa;
+  font: 16px/1.65 Inter, "Helvetica Neue", Arial, sans-serif;
+  color: var(--body);
+  background: white;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+a { color: var(--link); text-underline-offset: .17em; }
+:focus-visible { outline: 3px solid #337ac3; outline-offset: 3px; }
+[hidden] { display: none !important; }
+h1,h2,h3,p,figure { margin: 0; }
+h1,h2,h3 { color: var(--ink); line-height: 1.18; }
+.masthead { text-align: center; margin: auto; max-width: 1360px; padding: clamp(38px,5.7vw,82px) 5vw 38px; }
+h1 { max-width: 30em; margin: auto; font-size: clamp(2rem,3.55vw,3.4rem); font-weight: 680; letter-spacing: -.035em; text-wrap: balance; }
+.venue { font-size: clamp(1.3rem,2.1vw,1.95rem); color: #d76000; font-weight: 650; margin: 12px 0 clamp(23px,3vw,42px); }
+.authors { color: #2478ae; font-size: clamp(1rem,1.53vw,1.34rem); line-height: 1.7; text-wrap: balance; }
+sup { font-size: .68em; line-height: 0; }
+.authors sup { color: #4c5a6c; }
+.affiliations { display: flex; justify-content: center; gap: 0 1.15em; flex-wrap: wrap; margin: 18px auto 0; color: var(--dim); font-size: .96rem; }
+.equal { margin-top: 4px; font-size: .87rem; }
+.pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 24px; }
+.pills :is(a, button) { display: inline-flex; align-items: center; gap: .55em; border-radius: 30px; padding: .52em 1.35em; background: var(--navy); color: white; font-weight: 600; text-decoration: none; }
+.pills button { border: 0; }
+.pills a:last-child { background: #117cbd; }
+.pills :is(a, button):hover { background: #223c5c; }
+.masthead #citation-panel { max-width: 82ch; margin: 24px auto 0; padding: 16px 20px; text-align: left; background: var(--tint); border-radius: 8px; }
+.citation-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; }
+.citation-actions h2 { font-size: 1.15rem; letter-spacing: normal; }
+.masthead #citation-panel p { margin-top: 8px; }
+#paper-bibtex { width: 100%; margin-top: 8px; }
+.sections { border-block: 1px solid var(--line); padding: 12px 16px; display: flex; justify-content: center; gap: 7px clamp(10px,2.3vw,36px); flex-wrap: wrap; }
+.sections a { font-size: .87rem; font-weight: 600; text-decoration: none; color: var(--body); }
+.sections a:hover { color: var(--link); text-decoration: underline; }
+main { width: min(1060px,92vw); margin: auto; }
+section,footer { padding: clamp(32px,4.4vw,68px) 0; border-bottom: 1px solid var(--line); }
+h2 { font-size: clamp(1.6rem,2.6vw,2.42rem); letter-spacing: -.032em; text-wrap: balance; }
+h3 { font-size: clamp(1rem,1.55vw,1.24rem); letter-spacing: -.018em; }
+.lead,section>p { margin-top: 13px; max-width: 85ch; }
+.lead { font-size: 1.075rem; }
+.pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; gap: clamp(12px,3vw,40px); }
+.pair>* { min-width: 0; }
+section>.pair,section>figure,.subhead { margin-top: 25px; }
+figure img,article img { display: block; width: 100%; height: auto; }
+.zoom { display: block; cursor: zoom-in; }
+.pair figure h3,.pair article h3,.maze-duo h3 { text-align: center; margin: 8px 0 12px; }
+.pair,.slice-views { --panel-width: 520px; --panel-height: clamp(230px, 29vw, 365px); }
+.circuit img,.mechanisms img,#geometry article img { width:100%; height:var(--panel-height); object-fit:contain; max-width:var(--panel-width); margin-inline:auto; }
+figcaption,.peak-guide,article p,details p { color: var(--dim); font-size: .95rem; line-height: 1.65; }
+figcaption { padding: 12px 0 0; }
+.equation { text-align: center; background: var(--tint); border-radius: 5px; margin: 15px 0 0; padding: 12px 8px; font: 1.15rem/1.6 Georgia,serif; color: var(--ink); overflow-wrap: anywhere; }
+.mechanisms .equation { align-content: center; min-height: 4.8em; font-size: clamp(.82rem,2.1vw,1.15rem); }
+.fraction { display: inline-flex; flex-direction: column; vertical-align: middle; }.fraction span:first-child { border-bottom: 1px solid; }
+.pooled { color: #744a81; }
+.maze-peaks,.transport { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: .87rem; padding: 7px 0; }
+button { font: inherit; color: var(--navy); background: white; border: 1px solid #bdcbd9; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+button[aria-pressed="true"],.transport button { background: var(--navy); color: white; }
+.transport { flex-wrap: nowrap; padding: 8px 12px; background: var(--tint); border-radius: 5px; }
+.transport input { flex: 1; min-width: 0; accent-color: var(--navy); }.transport output { white-space: nowrap; font-variant-numeric: tabular-nums; }
+details { margin-top: 12px; }summary { color: var(--link); cursor: pointer; font-size: .94rem; }details p { padding: 8px 0; }
+.breadcrumb,.resources { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.resources,.return { margin-top: 8px; }
+.bump-plots canvas { display: block; width: 100%; height: clamp(225px,23vw,295px); }
+.bump-plots h3 { text-align: left; margin: 10px 0; }.peak-guide { margin: 10px 8px 18px; }
+.forward { color: #08695e; }.reverse { color: #a2452e; }
+[data-chart="sweep"] { max-width: 740px; }[data-chart="sweep"] canvas { width: 100%; }
+.maze-stage { position: relative; width:min(100%,calc(var(--panel-height) * 648 / 548)); margin-inline:auto; aspect-ratio: 648 / 548; }.maze-stage>* { position: absolute; inset: 0; width: 100%; height: 100%; }
+.v-scale { display: flex; align-items: center; gap: 6px; }.v-scale i { width: 90px; height: 8px; background: linear-gradient(to right,#302D47,#554964,#825F76,#AB7C83,#D4A18D,#F4D6AF); }
+.maze-film details img { max-width: 650px; }.subhead { margin-bottom: 12px; }
+footer p { margin-top: 9px; }.return { display: inline-block; }
+@media(max-width:650px) {
+  .masthead { padding-inline: 4vw; }.sections { gap: 5px 13px; }
+  .pair { gap:10px; }
+  .pair,.slice-views { --panel-height:clamp(105px,31vw,205px); }
+  .circuit h3,.mechanisms h3 { font-size:.93rem; }
+  .pills :is(a, button) { font-size: .9rem; padding: .5em .9em; }
+  .peak-guide { font-size: .81rem; }
+}
+.affiliations { display: block; max-width: 960px; font-size: .88rem; line-height: 1.55; text-wrap: pretty; }
+.affiliations p { display: inline; margin-right: .8em; }.affiliations p:last-child { margin: 0; }
+.equal { margin-top: 10px; }

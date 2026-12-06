@@ -1,0 +1,122 @@
+{
+  "fig2cd": {
+    "source": "fig2cd.m",
+    "source_sha256": "afddfe130f338f133dde50a9a0972bd195a41d1d59b8fba2a0e693933a76272f",
+    "runtime_sha256": "4ba5dde2433a615caee7d939730119e48763a751af5551626c345f06fc5732f0",
+    "edits": {
+      "real_ifft_calls": 2
+    },
+    "artifacts": {
+      "panel-data.mat": "ab48ea548710d61a03fbcac9b2edfe6b3d65187a27b61b6443cbc671329bc4d0",
+      "figure-01.png": "ce673ace5ab4fcaf16d840587b7bbb5d633c01e0bac61c4826e2fd4f8360156a"
+    }
+  },
+  "fig2e": {
+    "source": "fig2e.m",
+    "source_sha256": "c622ce8a4b81cca61e66e382795f2a671e3916db07e35c5bb30bc47b887cc0bf",
+    "runtime_sha256": "f084b1639ef94e5b9cc50d5a18aa997646eab41f78f17ccd811d39447411e00d",
+    "edits": {
+      "real_ifft_calls": 1
+    },
+    "artifacts": {
+      "panel-data.mat": "764a9a707dc2821f57b33b0660d85d99191816f233fc43a242a5b823be52fde3",
+      "figure-01.png": "8d34fc3d4d5825898bb8f6ba46c82cc3464d6022828fa927d40da56b15d4d0c4"
+    }
+  },
+  "fig2f": {
+    "source": "fig2f.m",
+    "source_sha256": "0f35deb93685418684bf0c12a2aa3917e3454bf429251bbda4d55dc0dd3fbab6",
+    "runtime_sha256": "e1fffd6b0032e641c502433e577ac56d97717ef474e03c3b4927c64320280280",
+    "edits": {
+      "real_ifft_calls": 1
+    },
+    "artifacts": {
+      "panel-data.mat": "7b0babc37ea6468327e3c76cf771eec12061e1d7d42a34d16bf8f7e9b1b0dad3",
+      "figure-01.png": "016a2530e00af5decdee602ec359e2f033800b2314ab58e9e50f017a5652a09b"
+    }
+  },
+  "fig3b": {
+    "source": "fig3b.m",
+    "source_sha256": "a8d58d1d6bdada794648538f8fc0a6aff8890ae9cda9c1fe410ab73b9a5e7b65",
+    "runtime_sha256": "959203e7c6dfae8e91b877745db9dfa06403144d7ec7fe7b5f3c093ff42d41f7",
+    "edits": {
+      "real_ifft_calls": 1,
+      "start_missing_timer": true
+    },
+    "artifacts": {
+      "panel-data.mat": "e2e12bc8ba4fcc9f47d059025437c803b75a4e20bc1e2886657629c8bcb00ba8",
+      "figure-01.png": "6edc178ac69e84070d5a3d3eb84ed40cbcd15c4bacfea3ec1349d1225bd870c4"
+    }
+  },
+  "fig3cde": {
+    "source": "fig3cde.m",
+    "source_sha256": "a73fdeefcca91854db7f93565334da24f8b59cd49a42943c068d2b9256875bea",
+    "runtime_sha256": "e7a212e0cbd717e47a67c6a697e2b1d6475cb8c4a6a2975537b29abfecfbdca4",
+    "edits": {
+      "real_ifft_calls": 1
+    },
+    "artifacts": {
+      "panel-data.mat": "c2a6d6fa2ab279c7a691f533d4d636c6bc1d8683c7a2503edcec1478e059228e",
+      "figure-01.png": "d1444167dae7b27bd60ccbade8ca682c8a6adab8a3754383e1e996431c16d1c9",
+      "figure-02.png": "38e6987878e447262e1276da97473aa7fd76814a4f45e52056e2450e307927b4",
+      "figure-03.png": "318d70d361866a93ab61ce9417fd6868e2fb2b54a35f82f195d2cc587441cb77",
+      "figure-04.png": "139ef55f8293b182ad42884cabb6d26d862551d07e5ddfa7f2f83a191a4a4d5d"
+    }
+  },
+  "fig4ade": {
+    "source": "fig4ade.m",
+    "source_sha256": "fa56e8cb62e98fdb7efecb5eba4aa315b857364e820e65f362b6a2ba9bf38199",
+    "runtime_sha256": "7e5b643fe0e5f9a4151e3d9f996745b17e79c48b76599c8c812d2a520a6656c6",
+    "edits": {
+      "real_ifft_calls": 1
+    },
+    "artifacts": {
+      "panel-data.mat": "a5f9436c122f5285ff8b22f929c7b3d8b519c145b23a63477da212d3b72d652f",
+      "figure-01.png": "d7a23885673a05944e98ec717da0f1710a5a2dad0471419e7479c4d72ed1eb13",
+      "figure-02.png": "4ca3a62fc44c720d92067bce9399ff9fe45ded31e9f8b14e41c1bdc7cb160bde"
+    }
+  },
+  "fig4bdf": {
+    "source": "fig4bdf.m",
+    "source_sha256": "e664e9dc66985d4ede62e489651b24ee123478b591e3394b343850d45fa708bb",
+    "runtime_sha256": "efd69ed8a2908018a8902bb2d71fe8bdd2b38968892b1af9d5f1db50329b0e0a",
+    "edits": {
+      "real_ifft_calls": 1
+    },
+    "artifacts": {
+      "panel-data.mat": "d582f2fbee75a6514a34b18e1e7119f60b55612a988e0173a8571e334c2bad90",
+      "figure-01.png": "ac467af4eaa33e56aca30599d78c0768fff04386ca4e8697c21217e86f72e057",
+      "figure-02.png": "adeff0b9f364a5c8ae28d8a4cce6eb017aab4239b9d2ce1caad158af69ac7612"
+    }
+  },
+  "fig4c": {
+    "source": "fig4c.m",
+    "source_sha256": "c151e541694e9e1c6164b3466317d96ead685d887faac5ac861095f02b013ad4",
+    "runtime_sha256": "f99efeed164655fe627d9e1743d227a24165f9132e61e47f022b1d396cb79545",
+    "edits": {
+      "real_ifft_calls": 1
+    },
+    "artifacts": {
+      "panel-data.mat": "37c8950a0c3cba0ba0bc0f4b7793cdafd141a0c597e3c57c247769ffc207a151",
+      "figure-01.png": "116eb06b8b0a77739cc9cfe37727715f5e7f51461f7d8fc6499f2e60edeac103"
+    }
+  },
+  "fig5bcd": {
+    "source": "fig5bcd.m",
+    "source_sha256": "37f1a0db20455e2737968bde7f6348c0745dca45c18c0a059410336dee0f9f4a",
+    "runtime_sha256": "ac47ac1637da7998b95dd89b54b1e14d320746ae6e6371cfa7789d135d92f1fd",
+    "edits": {
+      "real_ifft_calls": 0,
+      "input_grid": "vectorized Gaussian; random draws in column-major order",
+      "plot_frame": 6000,
+      "readout": "Hub population vector in place of missing expectation2"
+    },
+    "artifacts": {
+      "panel-data.mat": "f35cf1dbfa5064db2e62f538537cf3d08a7b9b2455cdcce4ae226c23a3b9d3ca",
+      "figure-01.png": "25c45a22505ceb67baf25eb5f89928849ea04a37e75ebc5869f135a9853c0d52",
+      "figure-02.png": "685930937787a3a5371329759f3449b561e3f127ff3c5fe6af06881d9e553285",
+      "figure-03.png": "1101b9f4aa1b48654be351a4464b9625cb1a7b726abc4d7dd680e9b6f73bc39c",
+      "figure-04.png": "d287ce988eac196c6de93611a0676f10b6107a22a72eaf0fdc06f8012cb57c64"
+    }
+  }
+}
