@@ -11,9 +11,22 @@
 
 ---
 
-![Alternating right and left arm sweeps in the T-maze simulation and the W-maze recordings of Kay et al.](reference/maze-cycles-posterior.png)
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="assets/demo-linear-sweeps.gif" alt="1D oscillatory tracking and theta sweeps" width="100%" />
+      <br />
+      <sub><b>Linear track:</b> Forward–backward oscillatory tracking and theta sweeps</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="assets/demo-tmaze-sweeps.gif" alt="2D T-maze alternating theta sweeps" width="100%" />
+      <br />
+      <sub><b>T-maze:</b> Adaptation-driven left–right alternating sweeps</sub>
+    </td>
+  </tr>
+</table>
 
-Four successive theta cycles in the model (left) and in the independent recording by Kay et al. (right, Fig. 4A). The **Interactive Website** badge opens the eLife study through the local A-CANN Hub preview connection. To run the study on another computer, follow the [website build instructions](REPRODUCIBILITY.md#build-the-website-on-a-compute-server).
+The **Interactive Website** badge opens the eLife study through the local A-CANN Hub preview connection. To run the study on another computer, follow the [website build instructions](REPRODUCIBILITY.md#build-the-website-on-a-compute-server).
 
 ## Overview
 

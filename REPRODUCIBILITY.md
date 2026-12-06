@@ -24,6 +24,8 @@ python -m http.server 8000 --directory build/elife/site
 
 Choose a fresh build directory. Open [the eLife study](http://localhost:8000/studies/elife/) in a browser connected to the server’s port 8000. The build regenerates both weight matrices, the circuit and adaptation illustrations, published panel crops, three sets of tracking frames, linear-track firing-rate and phase traces, two synchronized T-maze sprite sheets, MP4 exports, and three simulation–experiment comparisons. Numerical intermediates are written to `build/elife/products/`. The tracking and decoding routines live under [reproductions/tracking](reproductions/tracking/) and [reproductions/tmaze](reproductions/tmaze/), with browser playback in [web/studies/elife](web/studies/elife/).
 
+To export the two looping README animations from the completed website build, run `python scripts/readme_demos.py build/elife/site/atlas/joint-study assets`. Both use two successive theta cycles from the simulated firing-rate fields. The linear-track view follows the moving input, and the T-maze view uses a fixed spatial frame and color scale.
+
 ## Reproduce published model analyses
 
 ```sh
