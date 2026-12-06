@@ -1,7 +1,6 @@
 # Firing rate adaptation affords place cell theta sweeps, phase precession, and procession
 
 [![eLife 2024](https://img.shields.io/badge/eLife-2024-blue)](https://doi.org/10.7554/eLife.87055.4)
-[![Interactive Website](https://img.shields.io/badge/Interactive-Website-167669)](http://127.0.0.1:18765/studies/elife/)
 [![Code License MIT](https://img.shields.io/badge/Code%20License-MIT-green.svg)](LICENSE)
 
 **Tianhao Chu<sup>1†</sup>, Zilong Ji<sup>1,2†</sup>, Junfeng Zuo<sup>1</sup>, Yuanyuan Mi<sup>3</sup>, Wen-hao Zhang<sup>4</sup>, Tiejun Huang<sup>5</sup>, Daniel Bush<sup>6</sup>, Neil Burgess<sup>2</sup>, and Si Wu<sup>1*</sup>**
@@ -26,55 +25,28 @@
   </tr>
 </table>
 
-The **Interactive Website** badge opens the eLife study through the local A-CANN Hub preview connection. To run the study on another computer, follow the [website build instructions](REPRODUCIBILITY.md#build-the-website-on-a-compute-server).
-
 ## Overview
 
-This repository accompanies our *eLife* (2024) paper, **[Firing rate adaptation affords place cell theta sweeps, phase precession, and procession](https://doi.org/10.7554/eLife.87055.4)**, and is part of the **A-CANN Hub** series on adaptive attractor dynamics of cognitive maps.
+This repository reproduces the core model results and interactive figures from our [2024 eLife paper](https://doi.org/10.7554/eLife.87055.4). In a continuous attractor network of place cells, firing-rate adaptation pushes the activity bump away from recently active locations while a moving position input draws it back. The same mechanism gives rise to five results:
 
-We show that introducing a single local biophysical mechanism—**spike-frequency adaptation (SFA)**—into a continuous attractor neural network (CANN) unifies a broad set of online hippocampal dynamics without dedicated switching circuits:
+- **1D tracking phase diagram.** The website pairs the published phase diagram with simulations at three input strengths, illustrating traveling waves, oscillatory tracking, and smooth tracking.
+- **Phase precession and procession.** As the animal crosses a place field, forward and backward sweeps shift the firing peak of the same cell toward earlier and later theta phases, respectively.
+- **Unimodal and bimodal firing.** Adaptation suppresses firing on the return sweep, changing whether a place cell has one or two peaks in its theta-phase distribution.
+- **Forward–backward sweeps on a linear track.** The decoded population position advances ahead of the animal and then reverses within a theta cycle.
+- **Alternating arm sweeps in a T-maze.** Adaptation persists in the arm just swept, favoring the opposite arm on the next cycle.
 
-- **Oscillatory tracking & 1D theta sweeps**: Competition between moving position input and intrinsic adaptation drives forward–backward sweeps around the animal's physical location.
-- **Phase precession & procession**: Forward and reverse sweeps naturally produce opposing single-cell theta phase shifts, and tuning adaptation strength smoothly interpolates between bimodal and unimodal place cells.
-- **T-maze sweep alternation**: Adaptation lingering in a recently swept arm pushes the next theta sweep into the opposite arm, generating constant left–right cycling of prospective trajectories.
+## Run the model
 
-## Repository Structure
+From the repository root, run the linear-track model to generate the tracking and phase-coding figures and their numerical traces:
 
-```text
-A-CANN-eLife-2024/
-├── author/             # Original MATLAB & Python scripts released with eLife Source Code 1
-├── reproductions/      # Clean Python re-implementations for tracking, phase coding, and T-maze sweeps
-│   ├── tracking/       # 1D ring attractor, phase diagram slices, unimodal/bimodal spike analyses
-│   └── tmaze/          # 2D T-maze alternation, posterior decoding, and animation generators
-├── scripts/            # Entry points for reproducing paper panels, movies, and building the web study
-├── web/                # Source files for the interactive study webpage
-├── reference/          # Reference hashes and supplementary verification manifests
-├── COVERAGE.md         # Figure-by-figure reproduction guide
-└── REPRODUCIBILITY.md  # Full server build instructions, input provenance, and numerical checks
+```sh
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+python reproductions/tracking/elife_linear.py --source-dir author --out build/linear
 ```
 
-## Quick Start
-
-Install the Python dependencies in a fresh virtual environment:
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-```
-
-Core model simulations and figure analyses live in `reproductions/tracking/` (1D oscillatory tracking, phase precession/procession, unimodal vs. bimodal firing) and `reproductions/tmaze/` (T-maze alternating sweeps and Bayesian decoding). For example, to run the bimodal spike analysis directly from the original Python driver:
-
-```bash
-python reproductions/tracking/bimodal.py --script author/fig4/fig4gh.py --output build/paper/fig4gh
-```
-
-Original MATLAB scripts from the published *eLife* archive are preserved under `author/` (see `author/Code_instruction.pdf` for usage).
-
-## Reproducing Paper Figures & Interactive Website
-
-- **Figure-by-figure map**: See [`COVERAGE.md`](COVERAGE.md) for the exact mapping between published figures/videos and executable scripts.
-- **Full paper reproduction & web build**: Step-by-step commands for Octave/MATLAB batch runs, rendering model movies, rebuilding the interactive website, and verifying numerical hashes are documented in [`REPRODUCIBILITY.md`](REPRODUCIBILITY.md).
+See the [reproduction guide](REPRODUCIBILITY.md) to build the interactive figures, and the [result-to-code map](COVERAGE.md) to find the simulation and readout for each result.
 
 ## Independent Experimental References
 
