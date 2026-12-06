@@ -10,12 +10,14 @@ import numpy as np
 from scipy.ndimage import gaussian_filter1d
 from scipy.signal import find_peaks
 
+from figure4_backend import figure4_backend
+
 SOURCE = "b57e978dee1f3a843e74b30a395d999f54e252fc739aecec3ef9373d5eee04d5"
 REPEATS = 512
 BIN = 10
 
 
-def collect(script, output):
+def collect(script, output, backend="canns"):
     assert hashlib.sha256(script.read_bytes()).hexdigest() == SOURCE
     src = script.read_text()
     imports, first, second = src.split("\nN = 512\n")
@@ -26,7 +28,8 @@ def collect(script, output):
         # Execute the original integration and cell classification; omit figure styling.
         env = {"__name__":"__main__"}
         block = imports + "\nN = 512\n" + section.split("spec = np.fft.fft",1)[0]
-        exec(compile(block,str(script),"exec"),env)
+        with figure4_backend(backend):
+            exec(compile(block,str(script),"exec"),env)
         candidates=env[pool]
         phase=(env["phases"]+155.)%360.  # Fig. 4g/h: +310 bins at 0.5 degree.
         for col, fraction in enumerate((1/3,2/3)):
@@ -54,4 +57,5 @@ def collect(script, output):
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("script",type=Path);p.add_argument("out",type=Path)
-    args=p.parse_args();collect(args.script,args.out)
+    p.add_argument("--backend", choices=("canns", "numpy"), default="canns")
+    args=p.parse_args();collect(args.script,args.out,args.backend)

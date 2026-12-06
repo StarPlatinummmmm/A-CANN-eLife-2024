@@ -12,6 +12,8 @@ import numpy as np
 from scipy.fft import irfft2, rfft2
 from scipy.signal import find_peaks
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "core"))
+
 HERE = Path(__file__).resolve().parent
 N = 256
 DT = 0.1
@@ -31,17 +33,11 @@ def maze_mask(diagonal):
     return active
 
 
-def simulate(seed, backend, observe=None, *, observe_state=None):
+def simulate(seed, backend="canns", observe=None, *, observe_state=None):
     coord = np.linspace(-np.pi, np.pi, N, endpoint=False)
     displacement = np.stack(np.meshgrid(coord + np.pi, coord + np.pi), axis=-1)
-    if backend == 'canns-lib':
-        sys.path.insert(0, str(HERE.parents[1] / 'code'))
-        from spatial_validation.geometry import minimum_image
-        displacement = minimum_image(displacement)
-    else:
-        displacement = (displacement + np.pi) % (2*np.pi) - np.pi
+    displacement = (displacement + np.pi) % (2*np.pi) - np.pi
     kernel = (128/N)**2 / (2*np.pi*WIDTH**2) * np.exp(-np.sum(displacement**2, axis=-1)/(2*WIDTH**2))
-    kernel_fft = rfft2(kernel)
     input_mask, active = maze_mask(5), maze_mask(10)
     rows, cols = np.nonzero(input_mask)
     keep = active[rows,cols]
@@ -54,6 +50,13 @@ def simulate(seed, backend, observe=None, *, observe_state=None):
     dy = (coord[rows]-speed_y+np.pi)%(2*np.pi)-np.pi
     gy = np.exp(-dy**2/(8*WIDTH**2))
     k, m = 5*(128/N)**2, 190/50
+    if backend == "canns":
+        from elife_canns import MazeSheet
+        model = MazeSheet(kernel, row, col, k=k, m=m, tau_v=50., dt=DT)
+    elif backend == "numpy":
+        kernel_fft = rfft2(kernel)
+    else:
+        raise ValueError(f"Unknown backend: {backend}")
     rng = np.random.default_rng(seed)
     nsteps = int(np.ceil((np.pi/2-WIDTH/2)/(velocity*DT)))
     samples = []
@@ -62,11 +65,15 @@ def simulate(seed, backend, observe=None, *, observe_state=None):
         dx = (coord-loc+np.pi)%(2*np.pi)-np.pi
         signal = np.exp(-dx**2/(8*WIDTH**2))[cols]*gy + 0.01*rng.standard_normal(len(cols))
         signal *= (190*(N/128)**2)/np.maximum(signal, 0).sum()
-        recurrence = irfft2(kernel_fft*rfft2(rate_grid), s=rate_grid.shape)
-        u = np.maximum(u + DT*(-u+recurrence[row,col]-v+signal[keep]), 0)
-        v += DT/50*(-v+m*u)
-        squared = u**2
-        rates = squared/(1+k*squared.sum())
+        if backend == "canns":
+            rates, adaptation = model.advance(signal[keep])
+            v = np.asarray(adaptation)
+        else:
+            recurrence = irfft2(kernel_fft*rfft2(rate_grid), s=rate_grid.shape)
+            u = np.maximum(u + DT*(-u+recurrence[row,col]-v+signal[keep]), 0)
+            v += DT/50*(-v+m*u)
+            squared = u**2
+            rates = squared/(1+k*squared.sum())
         rate_grid[row,col] = rates
         if i*DT > 300:
             time = (i*DT-300)*.003-.5
@@ -109,12 +116,12 @@ def summarize(samples):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--seed',type=int,default=87055)
-    parser.add_argument('--backend',choices=['numpy','canns-lib'],default='numpy')
+    parser.add_argument('--backend',choices=['canns','numpy'],default='canns')
     parser.add_argument('--out',type=Path,default=HERE)
     args = parser.parse_args()
     samples = simulate(args.seed,args.backend)
     report, indices = summarize(samples)
-    report.update(seed=args.seed,spatial_backend=args.backend)
+    report.update(seed=args.seed,backend=args.backend)
     args.out.mkdir(parents=True,exist_ok=True)
     (args.out/'metrics.json').write_text(json.dumps(report,indent=2)+'\n')
     with (args.out/'branches.csv').open('w',newline='') as stream:

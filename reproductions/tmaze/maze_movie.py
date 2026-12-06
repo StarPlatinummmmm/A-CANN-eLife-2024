@@ -18,7 +18,7 @@ BLUE, RED, GREEN = "#365a9a", "#bd4142", "#419653"
 ARM_COLORS = {"L": BLUE, "R": RED}
 
 
-def capture(out):
+def capture(out, backend="canns"):
     times, fields, adaptations = [], [], []
     mask = maze_mask(5) & maze_mask(10)
     rows, cols = np.where(mask)
@@ -35,7 +35,7 @@ def capture(out):
             times.append(time)
             fields.append(oriented(grid).astype("float32"))
 
-    trace = simulate(87055, "numpy", observe_state=observe)
+    trace = simulate(87055, backend, observe_state=observe)
     report, events = summarize(trace)
     assert report["branch_sequence"] == "LR"*9
     picked = np.array(events[11:15])
@@ -169,8 +169,9 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out",type=Path)
     parser.add_argument("encoder")
+    parser.add_argument("--backend", choices=("canns", "numpy"), default="canns")
     args=parser.parse_args()
-    capture(args.out)
+    capture(args.out, args.backend)
     with np.load(args.out/"frames.npz") as data:
         movie(data,args.out,args.encoder)
         movie(data,args.out,args.encoder,adaptation=True)

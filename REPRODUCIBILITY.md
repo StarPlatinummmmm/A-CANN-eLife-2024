@@ -26,6 +26,8 @@ python reproductions/tmaze/alternation.py --out build/maze
 - **Unimodal and bimodal cells.** The original Figure 4g–h analysis writes figures and `panel-data.npz` to `build/cells/`.
 - **T-maze.** Open `build/maze/alternation.png` to inspect decoded lateral position and the firing rates of the two arm probes. The sweep order is recorded in `branches.csv`.
 
+The default backend uses double precision and the official CANNs 1.5.0 SFA update. The [model adapters](reproductions/core/elife_canns.py) implement the published endpoint-free periodic grid, convolution kernel, and rectification order. Figure 2g integrates adaptation from the pre-step drive. Figure 5 restricts activity to the accessible maze and integrates adaptation after rectification. Add `--backend numpy` to any simulation command for the reference integrator. The T-maze uses the same NumPy random stream on both backends (seed 87055).
+
 ## Build the interactive study
 
 Obtain the [Kay et al. (*Cell*, 2020) PDF](https://doi.org/10.1016/j.cell.2020.01.014) and place it at `inputs/kay-cell.pdf`. The preparation script checks the PDF and fetches the eLife article and the two Wang figure images used in the experimental comparisons. For an offline build, supply all four files using the names and checksums in [build_web.py](scripts/build_web.py).
@@ -34,8 +36,20 @@ Obtain the [Kay et al. (*Cell*, 2020) PDF](https://doi.org/10.1016/j.cell.2020.0
 python scripts/prepare_inputs.py inputs
 python scripts/build_web.py inputs build/elife
 python scripts/check_web.py build/elife/site
+python scripts/readme_demos.py build/elife/site/atlas/joint-study assets
 ```
 
 Use a fresh `build/elife` directory. The finished study opens at `studies/elife/index.html` under the generated `build/elife/site/` directory. To browse it over HTTP, serve that directory with a static web server. Numerical outputs are in `build/elife/products/`.
 
+For a matched comparison, run both builds on the same host using the same inputs. The comparison checks the full retained tracks, probe peaks and phases, all maze frames and arm transitions, sampled spikes, and the time series displayed by the interactive figures.
+
+```sh
+python scripts/build_web.py inputs build/numpy --backend numpy
+python scripts/compare_backends.py build/numpy build/elife
+```
+
 The tracking view displays published Figure 2g and recomputes three trajectories at fixed adaptation strength (*m* = 1.35). The remaining views link population sweeps to single-cell firing, compare model and recorded theta sequences, and animate firing rate and adaptation in the T-maze. The check command verifies 17 generated assets against the [reference hashes](reference/web-sha256.json).
+
+## Matched server run
+
+Both backends used the same inputs and random seeds on the same Linux CPU host. Across 13,709 retained samples per tracking condition, the largest difference in exported decoded position was approximately 1 × 10⁻¹¹ rad. All 43 probe peaks had identical sample indices and exported phases. The maze produced 18 alternating arm sweeps with identical peak times (median interval 91.8 ms). The four example cells had identical sampled spike counts and phases. The largest difference in the corresponding fractional Poisson expectations was 0.00134 spikes per phase bin. The [release](https://github.com/StarPlatinummmmm/A-CANN-eLife-2024/releases/tag/canns-backend-1) includes the field-by-field comparison.

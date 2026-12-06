@@ -1,5 +1,7 @@
 # Core results and their code
 
+The simulations use the official CANNs models through the [eLife model adapters](reproductions/core/elife_canns.py). The NumPy reference is selectable in both the simulation and website build commands.
+
 Panel numbers refer to the [eLife Version of Record](https://doi.org/10.7554/eLife.87055.4). The [reproduction guide](REPRODUCIBILITY.md) gives the commands for the simulations and the interactive study.
 
 | Result | Model and readout | Interactive figure |

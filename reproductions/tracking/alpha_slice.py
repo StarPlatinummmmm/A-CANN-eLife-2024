@@ -9,6 +9,9 @@ from pathlib import Path
 
 import numpy as np
 
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "core"))
+
 M = 2.85
 ALPHAS = (.130, .235, .345)
 DT = .3
@@ -74,12 +77,20 @@ def export(grid_path, out, extension=None):
     write_frames(data, out)
 
 
-def simulate(adaptation, alphas):
+def simulate(adaptation, alphas, backend="canns"):
     n = 512
     x = np.linspace(-np.pi, np.pi, n, endpoint=False)
     phase = np.exp(1j*x)
     kernel_dist = np.minimum(x-x[0], np.pi-x)
-    weights = np.fft.rfft(np.exp(-kernel_dist**2/(2*.4**2))/(5*np.sqrt(2*np.pi)*.4))
+    kernel = np.exp(-kernel_dist**2/(2*.4**2))/(5*np.sqrt(2*np.pi)*.4)
+    if backend == "canns":
+        from elife_canns import TrackingRing
+        rings = [TrackingRing(kernel, 5., adaptation, 3., 144., DT, 5., simultaneous=True)
+                 for _ in alphas]
+    elif backend == "numpy":
+        weights = np.fft.rfft(kernel)
+    else:
+        raise ValueError(f"Unknown backend: {backend}")
     u, v, rate = np.zeros((3, 3, n))
     offset = []
     frames = []
@@ -94,12 +105,17 @@ def simulate(adaptation, alphas):
             loc -= 2*np.pi
         dist = np.abs(x-loc)
         drive = np.asarray(alphas)[:, None]*np.exp(-np.minimum(dist, 2*np.pi-dist)**2/(4*.4**2))
-        dv = DT*(-v+adaptation*u)/144
-        u += DT*(-u+np.fft.irfft(weights*np.fft.rfft(rate), n=n)-v+drive)/3
-        np.maximum(u, 0, out=u)
-        v += dv
-        sq = u*u
-        rate = 5*sq/(1+5*sq.sum(axis=1,keepdims=True))
+        if backend == "canns":
+            for i, model in enumerate(rings):
+                profile, rates, _ = model.advance(drive[i])
+                u[i], rate[i] = profile, rates
+        else:
+            dv = DT*(-v+adaptation*u)/144
+            u += DT*(-u+np.fft.irfft(weights*np.fft.rfft(rate), n=n)-v+drive)/3
+            np.maximum(u, 0, out=u)
+            v += dv
+            sq = u*u
+            rate = 5*sq/(1+5*sq.sum(axis=1,keepdims=True))
         centers = np.angle(np.sum(phase*rate, axis=1))
         if step >= 14999:
             decoded = np.where((loc>np.pi-.8)&(centers< -np.pi+.8),centers+2*np.pi,centers)

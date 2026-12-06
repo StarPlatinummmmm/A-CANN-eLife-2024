@@ -10,7 +10,7 @@ from scipy.signal import find_peaks
 from elife_linear import integrate
 
 
-def build(run, sources, out):
+def build(run, sources, out, backend="canns"):
     saved = np.loadtxt(run / "elife-fig3cde.csv", delimiter=",", skiprows=1)
     input_pos = saved[:, 2]
     crossings = np.flatnonzero((input_pos[:-1] < 0) & (input_pos[1:] >= 0))
@@ -35,7 +35,7 @@ def build(run, sources, out):
             activity.append(rates[cells % 512].copy())
             zero_rate.append(float(rates[256]))
 
-    ms, traces = integrate(145, 1, sample_activity=sample)
+    ms, traces = integrate(145, 1, sample_activity=sample, backend=backend)
     np.testing.assert_allclose(traces.T, saved[:, 2:], rtol=1e-7, atol=1e-10)
     np.testing.assert_allclose(ms / 1000, saved[:, 0], atol=1e-10)
     native_pop = np.asarray(activity)
@@ -81,5 +81,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("run", "sources", "out"):
         parser.add_argument(name, type=Path)
+    parser.add_argument("--backend", choices=("canns", "numpy"), default="canns")
     args = parser.parse_args()
-    build(args.run, args.sources, args.out)
+    build(args.run, args.sources, args.out, args.backend)

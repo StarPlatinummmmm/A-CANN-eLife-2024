@@ -12,9 +12,9 @@ from scipy.signal import find_peaks
 from elife_linear import integrate
 
 
-def phase_profiles():
+def phase_profiles(backend):
     frames = []
-    _, (animal, center, _) = integrate(150, 1, sample_activity=lambda _, r: frames.append(r.copy()))
+    _, (animal, center, _) = integrate(150, 1, backend=backend, sample_activity=lambda _, r: frames.append(r.copy()))
     rates = np.array(frames) * 5000  # Source Fig. 4ade.m conversion to Hz.
     relative = np.unwrap(center) - np.unwrap(animal)
     relative -= round(np.median(relative) / (2*np.pi)) * 2*np.pi
@@ -53,8 +53,8 @@ def phase_profiles():
     return positions, np.mean(cycles, axis=0).T, peak, ridge, (first, switch)
 
 
-def draw(source, output):
-    y, activity, peak, ridge, boundaries = phase_profiles()
+def draw(source, output, backend="canns"):
+    y, activity, peak, ridge, boundaries = phase_profiles(backend)
     original = Image.open(source).convert("RGB")
     assert original.size == (940, 505)
     plt.rcParams.update({"font.family":"DejaVu Sans", "font.size":15, "axes.linewidth":1.2,
@@ -130,5 +130,6 @@ if __name__ == "__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("experiment",type=Path)
     parser.add_argument("out",type=Path)
+    parser.add_argument("--backend", choices=("canns", "numpy"), default="canns")
     args=parser.parse_args()
-    draw(args.experiment,args.out)
+    draw(args.experiment,args.out,args.backend)

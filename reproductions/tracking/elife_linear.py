@@ -15,10 +15,13 @@ SOURCES = {
     "fig2f.m": "0f35deb93685418684bf0c12a2aa3917e3454bf429251bbda4d55dc0dd3fbab6",
     "fig3cde.m": "a73fdeefcca91854db7f93565334da24f8b59cd49a42943c068d2b9256875bea",
 }
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "core"))
+
 DT = .3  # ms
 
 
-def integrate(mbar, gain, *, sample_activity=None):
+def integrate(mbar, gain, *, sample_activity=None, backend="canns"):
     n, a, tau, tau_v, k = 512, .4, 3, 144, 5
     speed = a / tau_v * .55
     duration = 8 * np.pi / speed
@@ -26,10 +29,16 @@ def integrate(mbar, gain, *, sample_activity=None):
     # In the original scripts gain=5 pairs with J0=1/5; gain=1 with J0=1.
     distance = np.minimum(grid - grid[0], np.pi - grid)
     kernel = np.exp(-distance**2 / (2 * a**2)) / (np.sqrt(2 * np.pi) * a * gain)
-    kernel_fft = np.fft.rfft(kernel)
     basis = np.exp(1j * grid)
     m = mbar * tau / tau_v
     u, v, rate = (np.zeros(n) for _ in range(3))
+    if backend == "canns":
+        from elife_canns import TrackingRing
+        model = TrackingRing(kernel, k, m, tau, tau_v, DT, gain)
+    elif backend == "numpy":
+        kernel_fft = np.fft.rfft(kernel)
+    else:
+        raise ValueError(f"Unknown backend: {backend}")
     loc, time = -5 * np.pi / 8, 0.
     trace = []
     while time < duration:
@@ -39,13 +48,17 @@ def integrate(mbar, gain, *, sample_activity=None):
         stimulus_distance = np.abs(grid - loc)
         stimulus_distance = np.minimum(stimulus_distance, 2 * np.pi - stimulus_distance)
         stimulus = .19 * np.exp(-stimulus_distance**2 / (4 * a**2))
-        recurrent = np.fft.irfft(kernel_fft * np.fft.rfft(rate), n=n)
-        u += DT / tau * (-u - v + stimulus + recurrent)
-        # Both figure scripts update V from the just-updated U, then rectify U.
-        v += DT / tau_v * (-v + m * u)
-        np.maximum(u, 0, out=u)
-        squared = u**2
-        rate = gain * squared / (1 + k * squared.sum())
+        if backend == "canns":
+            _, rates, _ = model.advance(stimulus)
+            rate = np.asarray(rates)
+        else:
+            recurrent = np.fft.irfft(kernel_fft * np.fft.rfft(rate), n=n)
+            u += DT / tau * (-u - v + stimulus + recurrent)
+            # Both figure scripts update V from the just-updated U, then rectify U.
+            v += DT / tau_v * (-v + m * u)
+            np.maximum(u, 0, out=u)
+            squared = u**2
+            rate = gain * squared / (1 + k * squared.sum())
         if time > duration * .75:
             center = np.angle(basis @ rate)
             if loc > np.pi - 4 * a and center < -np.pi + 4 * a:
@@ -67,8 +80,8 @@ def write_csv(path, columns, labels):
     np.savetxt(path, np.column_stack(columns), delimiter=",", header=labels, comments="", fmt="%.12g")
 
 
-def figure2(out):
-    time_ms, (stimulus, decoded, rate) = integrate(150, 5)
+def figure2(out, backend):
+    time_ms, (stimulus, decoded, rate) = integrate(150, 5, backend=backend)
     shown = slice(0, len(time_ms) // 15)
     offset = decoded - stimulus
     mean = offset[shown].mean()
@@ -90,8 +103,8 @@ def figure2(out):
             "retained_frequency_hz": float(1000 / np.mean(np.diff(time_ms[peaks])))}
 
 
-def figure3(out):
-    time_ms, (stimulus, decoded, rate) = integrate(145, 1)
+def figure3(out, backend):
+    time_ms, (stimulus, decoded, rate) = integrate(145, 1, backend=backend)
     offset = decoded - stimulus
     troughs = find_peaks(-offset)[0]
     reference = find_peaks(offset, prominence=.1)[0]
@@ -132,14 +145,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source-dir", type=Path, help="Optional external eLife Source code 1 directory for provenance checks")
     parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--backend", choices=("canns","numpy"), default="canns")
     args = parser.parse_args()
     if args.source_dir is not None:
         for name, expected in SOURCES.items():
             if hashlib.sha256((args.source_dir / name).read_bytes()).hexdigest() != expected:
                 raise ValueError(f"Unexpected version of {name}; compare it with Source code 1 before rerunning.")
     args.out.mkdir(parents=True, exist_ok=True)
-    results = {"source_sha256": SOURCES, "method": "Python port of figure-specific MATLAB update and decoding",
-               "fig2f": figure2(args.out), "fig3cde": figure3(args.out)}
+    results = {"backend": args.backend, "source_sha256": SOURCES, "method": "Python port of figure-specific MATLAB update and decoding",
+               "fig2f": figure2(args.out, args.backend), "fig3cde": figure3(args.out, args.backend)}
     (args.out / "elife-linear-metrics.json").write_text(json.dumps(results, indent=2) + "\n")
 
 

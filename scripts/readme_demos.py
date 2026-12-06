@@ -113,7 +113,7 @@ def maze_frames(atlas):
         yield frame
 
 
-def save_gif(frames, destination):
+def save_gif(frames, destination, provenance):
     frames = list(frames)
     samples = Image.new("RGB", (180*8,120*((len(frames)+7)//8)), "white")
     for i, frame in enumerate(frames):
@@ -121,7 +121,7 @@ def save_gif(frames, destination):
     palette = samples.quantize(colors=192)
     indexed = [f.quantize(palette=palette,dither=Image.Dither.NONE) for f in frames]
     indexed[0].save(destination,save_all=True,append_images=indexed[1:],loop=0,
-                    duration=DURATION_MS,disposal=1,optimize=False)
+                    duration=DURATION_MS,disposal=1,optimize=False,comment=provenance)
 
 
 if __name__ == "__main__":
@@ -130,5 +130,6 @@ if __name__ == "__main__":
     parser.add_argument("output",type=Path)
     args = parser.parse_args()
     args.output.mkdir(parents=True,exist_ok=True)
-    save_gif(linear_frames(args.atlas),args.output/"demo-linear-sweeps.gif")
-    save_gif(maze_frames(args.atlas),args.output/"demo-tmaze-sweeps.gif")
+    provenance = (args.atlas / "simulation.json").read_bytes()
+    save_gif(linear_frames(args.atlas),args.output/"demo-linear-sweeps.gif",provenance)
+    save_gif(maze_frames(args.atlas),args.output/"demo-tmaze-sweeps.gif",provenance)

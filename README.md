@@ -37,6 +37,8 @@ This repository reproduces the core model results and interactive figures from o
 
 ## Run the model
 
+The simulations use the official CANNs models `CANN1D_SFA` and `CANN2D_SFA` with the integration conventions of the published figures. Use `--backend numpy` to run the reference solver.
+
 From the repository root, run the linear-track model to generate the tracking and phase-coding figures and their numerical traces:
 
 ```sh
@@ -45,6 +47,8 @@ python3.12 -m venv .venv
 python -m pip install -r requirements.txt
 python reproductions/tracking/elife_linear.py --out build/linear
 ```
+
+Download the [interactive study built with CANNs](https://github.com/StarPlatinummmmm/A-CANN-eLife-2024/releases/tag/canns-backend-1) and open `studies/elife/index.html` inside the extracted site.
 
 See the [reproduction guide](REPRODUCIBILITY.md) to build the interactive figures, and the [result-to-code map](COVERAGE.md) to find the simulation and readout for each result.
 
