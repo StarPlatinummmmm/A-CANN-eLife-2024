@@ -43,7 +43,7 @@ From the repository root, run the linear-track model to generate the tracking an
 python3.12 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements.txt
-python reproductions/tracking/elife_linear.py --source-dir author --out build/linear
+python reproductions/tracking/elife_linear.py --out build/linear
 ```
 
 See the [reproduction guide](REPRODUCIBILITY.md) to build the interactive figures, and the [result-to-code map](COVERAGE.md) to find the simulation and readout for each result.

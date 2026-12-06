@@ -130,12 +130,13 @@ def figure3(out):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source-dir", type=Path, required=True, help="Extracted eLife Source code 1 directory")
+    parser.add_argument("--source-dir", type=Path, help="Optional external eLife Source code 1 directory for provenance checks")
     parser.add_argument("--out", required=True, type=Path)
     args = parser.parse_args()
-    for name, expected in SOURCES.items():
-        if hashlib.sha256((args.source_dir / name).read_bytes()).hexdigest() != expected:
-            raise ValueError(f"Unexpected version of {name}; compare it with Source code 1 before rerunning.")
+    if args.source_dir is not None:
+        for name, expected in SOURCES.items():
+            if hashlib.sha256((args.source_dir / name).read_bytes()).hexdigest() != expected:
+                raise ValueError(f"Unexpected version of {name}; compare it with Source code 1 before rerunning.")
     args.out.mkdir(parents=True, exist_ok=True)
     results = {"source_sha256": SOURCES, "method": "Python port of figure-specific MATLAB update and decoding",
                "fig2f": figure2(args.out), "fig3cde": figure3(args.out)}

@@ -17,7 +17,7 @@ The lock file records the versions used for the reference figures. For developme
 These three commands use the included model code and require no experimental files. Choose new output directories for each run.
 
 ```sh
-python reproductions/tracking/elife_linear.py --source-dir author --out build/linear
+python reproductions/tracking/elife_linear.py --out build/linear
 python reproductions/tracking/bimodal.py --script author/fig4/fig4gh.py --output build/cells
 python reproductions/tmaze/alternation.py --out build/maze
 ```

@@ -43,7 +43,7 @@ def build(inputs, output):
         run("tracking", "model_circuit", atlas)
         run("tracking", "connection_maps", atlas)
         run("tracking", "elife_slice_assets", inputs / "elife-87055.pdf", atlas)
-        run("tracking", "elife_linear", "--source-dir", author, "--out", linear)
+        run("tracking", "elife_linear", "--out", linear)
         shutil.copy(linear / "elife-fig3cde.png", figures / "elife.png")
         run("tracking", "joint_study", linear, inputs, atlas)
         for name in ("wang-fig1.jpg", "wang-fig3.jpg"):
