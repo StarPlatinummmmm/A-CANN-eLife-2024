@@ -1,46 +1,90 @@
 # Firing rate adaptation affords place cell theta sweeps, phase precession, and procession
 
-Tianhao Chu, Zilong Ji and colleagues · eLife 12, RP87055 · Version of Record, 2024. [Article](https://doi.org/10.7554/eLife.87055.4) · [Published figures and videos](https://elifesciences.org/articles/87055/figures) · [Journal code archive](https://cdn.elifesciences.org/articles/87055/elife-87055-code1-v1.zip)
+[![eLife 2024](https://img.shields.io/badge/eLife-2024-blue)](https://doi.org/10.7554/eLife.87055.4)
+[![Interactive Website](https://img.shields.io/badge/Interactive-Website-167669)](http://127.0.0.1:18765/studies/elife/)
+[![Code License MIT](https://img.shields.io/badge/Code%20License-MIT-green.svg)](LICENSE)
 
-This repository contains the released MATLAB/Python source, model integrations and renderers for the interactive study. [Coverage by figure](COVERAGE.md) identifies the published panels with executable source, panels available as published artwork, and supplementary analyses whose original generators are missing.
+**Tianhao Chu<sup>1†</sup>, Zilong Ji<sup>1,2†</sup>, Junfeng Zuo<sup>1</sup>, Yuanyuan Mi<sup>3</sup>, Wen-hao Zhang<sup>4</sup>, Tiejun Huang<sup>5</sup>, Daniel Bush<sup>6</sup>, Neil Burgess<sup>2</sup>, and Si Wu<sup>1*</sup>**
 
-## Build the website on a compute server
+<sup>1</sup> Peking University · <sup>2</sup> University College London · <sup>3</sup> Tsinghua University · <sup>4</sup> UT Southwestern Medical Center · <sup>5</sup> School of Computer Science, Peking University · <sup>6</sup> Department of Neuroscience, Physiology and Pharmacology, UCL<br>
+<sub>† Equal contribution · * Corresponding author (`siwu@pku.edu.cn`)</sub>
 
-Use Python 3.12 on Linux. The PNG reference checks were recorded with DejaVu Sans and the package versions in requirements.txt. A fresh output directory is required. The input downloader checks each PDF or JPEG against the edition used to set panel crop coordinates.
+---
 
-~~~sh
-python3.12 -m venv .venv
-. .venv/bin/activate
-python -m pip install -r requirements.txt
-python scripts/prepare_inputs.py inputs
-python scripts/build_web.py inputs build/elife
-python scripts/check_web.py build/elife/site
-python -m http.server 8000 --directory build/elife/site
-~~~
+![Alternating right and left arm sweeps in the T-maze simulation and the W-maze recordings of Kay et al.](reference/maze-cycles-posterior.png)
 
-Open http://localhost:8000/studies/elife/. The four inputs are the eLife Version of Record PDF, the Kay *Cell* PDF and Wang’s Figures 1 and 3. On a compute host without Internet, copy the verified inputs into the same folder. The review bundle contains the eLife PDF and both Wang JPEGs. Kay’s PDF is available from the [Gillespie lab](https://www.gillespie-lab.com/pdfs/kay.pdf).
+Four successive theta cycles in the model (left) and in the independent recording by Kay et al. (right, Fig. 4A). The **Interactive Website** badge opens the eLife study through the local A-CANN Hub preview connection. To run the study on another computer, follow the [website build instructions](REPRODUCIBILITY.md#build-the-website-on-a-compute-server).
 
-The build regenerates two weight matrices, the circuit and adaptation illustrations, cropped published panels, three sets of tracking frames, linear-track rate and phase traces, two synchronized maze sprite sheets, MP4 exports, and three simulation–experiment plates. Numerical intermediates are under build/elife/products/. The plotting and decoding definitions are in reproductions/tracking/ and reproductions/tmaze/. The browser playback code lives under web/studies/elife/.
+## Overview
 
-## Reproduce published model analyses
+This repository accompanies our *eLife* (2024) paper, **[Firing rate adaptation affords place cell theta sweeps, phase precession, and procession](https://doi.org/10.7554/eLife.87055.4)**, and is part of the **A-CANN Hub** series on adaptive attractor dynamics of cognitive maps.
 
-~~~sh
-python scripts/paper_panels.py /path/to/octave-prefix build/paper
+We show that introducing a single local biophysical mechanism—**spike-frequency adaptation (SFA)**—into a continuous attractor neural network (CANN) unifies a broad set of online hippocampal dynamics without dedicated switching circuits:
+
+- **Oscillatory tracking & 1D theta sweeps**: Competition between moving position input and intrinsic adaptation drives forward–backward sweeps around the animal's physical location.
+- **Phase precession & procession**: Forward and reverse sweeps naturally produce opposing single-cell theta phase shifts, and tuning adaptation strength smoothly interpolates between bimodal and unimodal place cells.
+- **T-maze sweep alternation**: Adaptation lingering in a recently swept arm pushes the next theta sweep into the opposite arm, generating constant left–right cycling of prospective trajectories.
+
+## Repository Structure
+
+```text
+A-CANN-eLife-2024/
+├── author/             # Original MATLAB & Python scripts released with eLife Source Code 1
+├── reproductions/      # Clean Python re-implementations for tracking, phase coding, and T-maze sweeps
+│   ├── tracking/       # 1D ring attractor, phase diagram slices, unimodal/bimodal spike analyses
+│   └── tmaze/          # 2D T-maze alternation, posterior decoding, and animation generators
+├── scripts/            # Entry points for reproducing paper panels, movies, and building the web study
+├── web/                # Source files for the interactive study webpage
+├── reference/          # Reference hashes and supplementary verification manifests
+├── COVERAGE.md         # Figure-by-figure reproduction guide
+└── REPRODUCIBILITY.md  # Full server build instructions, input provenance, and numerical checks
+```
+
+## Quick Start
+
+Install the Python dependencies in a fresh virtual environment:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+Core model simulations and figure analyses live in `reproductions/tracking/` (1D oscillatory tracking, phase precession/procession, unimodal vs. bimodal firing) and `reproductions/tmaze/` (T-maze alternating sweeps and Bayesian decoding). For example, to run the bimodal spike analysis directly from the original Python driver:
+
+```bash
 python reproductions/tracking/bimodal.py --script author/fig4/fig4gh.py --output build/paper/fig4gh
-python scripts/model_movies.py build/elife build/model-movies
-python scripts/reference_media.py build/publication-reference
-~~~
+```
 
-The Octave prefix must contain bin/octave-cli and a working gnuplot/pngcairo installation. The adapter writes every figure alongside the exported numerical arrays. It records the original script hash and compatibility edits. The final command obtains the published versions of all 6 main figures, 10 appendix figures and 4 videos and verifies their SHA-256 hashes. Simulation output, the four newly rendered model movies and the publisher’s reference media have separate directories.
+Original MATLAB scripts from the published *eLife* archive are preserved under `author/` (see `author/Code_instruction.pdf` for usage).
 
-For the expensive frequency sweep, run author/fig2ghi.m in MATLAB in a writable copy of author/. It uses the parameter grid in the distributed script. For the published axes, run scripts/paper_phase_grid.m from a fresh server output directory with the repository on the MATLAB path. Its 111 × 91 conditions each integrate the released omega_simulate.m for 27 s of model time. The full Version of Record grid has not been validated point-by-point. The interactive website uses the actual published Figure 2g with three freshly simulated conditions.
+## Reproducing Paper Figures & Interactive Website
 
-## Numerical checks
+- **Figure-by-figure map**: See [`COVERAGE.md`](COVERAGE.md) for the exact mapping between published figures/videos and executable scripts.
+- **Full paper reproduction & web build**: Step-by-step commands for Octave/MATLAB batch runs, rendering model movies, rebuilding the interactive website, and verifying numerical hashes are documented in [`REPRODUCIBILITY.md`](REPRODUCIBILITY.md).
 
-The standalone website was rebuilt in an empty server output directory. At fixed m = 1.35 the weak, intermediate and strong input conditions have decoded offset spans of 10.7478, 0.7298 and less than 0.0001 rad. Across the two-second place-field passage the probe has 28 firing-rate peaks at the 2 ms display resolution. The four-cycle T-maze excerpt contains 124 posterior frames over 318 position bins. The check_web script compares 17 files against the prior reviewed site, including the model frame arrays, both maze sprite sheets and all three comparison plates. The static linear-track fallback has the original numerical readout with version-dependent Matplotlib rendering. SVG internal IDs, PDF renderers and MP4 encoders can also change file bytes.
+## Independent Experimental References
 
-Wang, Foster & Pfeiffer [Science 2020](https://doi.org/10.1126/science.abb4151) and Kay et al. [Cell 2020](https://doi.org/10.1016/j.cell.2020.01.014) are the independent sources of the experimental panels. The code reproduces their selection, cropping and alignment with the simulations. The recorded spike trains and the original experimental decoding pipelines are upstream of those panels.
+Simulation–experiment comparison plates in the interactive study reference published rodent recordings from:
+- Wang, M., Foster, D. J., & Pfeiffer, B. E. (2020). Alternating sequences of future and past behavior encoded within hippocampal theta oscillations. *Science*, 370(6513), 247–250. [Article](https://doi.org/10.1126/science.abb4151)
+- Kay, K., et al. (2020). Constant sub-second cycling between representations of possible futures in the hippocampus. *Cell*, 180(3), 552–567.e25. [Article](https://doi.org/10.1016/j.cell.2020.01.014)
 
-## Source provenance
+## Citation
 
-author/ contains the .m and .py files and Code_instruction.pdf from Source code 1, SHA-256 b940beca4d99f4099a08ae42492db3d5d3e0ec99359490ee1d6b54ddb9729cc5. Source files retain their original line endings. The supplementary package also distributes bitmap examples. Reference hashes of the outputs of nine MATLAB entry points are retained in reference/octave-panels.json. The paper, supplementary files and the independent recordings retain their respective authorship and terms.
+If you find this model or codebase useful in your research, please cite:
+
+```bibtex
+@article{chu2024firing,
+  title={Firing rate adaptation affords place cell theta sweeps, phase precession, and procession},
+  author={Chu, Tianhao and Ji, Zilong and Zuo, Junfeng and Mi, Yuanyuan and Zhang, Wen-hao and Huang, Tiejun and Bush, Daniel and Burgess, Neil and Wu, Si},
+  journal={eLife},
+  volume={12},
+  pages={RP87055},
+  year={2024},
+  doi={10.7554/eLife.87055.4}
+}
+```
+
+## License
+
+The code contributed to this repository is released under the [MIT License](LICENSE). The original eLife source archive retains its accompanying terms. Published *eLife* figures are distributed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Independent experimental panels retain the copyright and licensing terms of their respective publications.

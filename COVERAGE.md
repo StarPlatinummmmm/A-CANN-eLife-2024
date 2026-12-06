@@ -1,28 +1,35 @@
 # Figure and movie coverage
 
-Figure numbers refer to the [eLife Version of Record](https://doi.org/10.7554/eLife.87055.4). A publisher archive copy supplies a visual target for each item. It does not establish that the original simulation has been rerun.
+Panel numbers follow the [eLife Version of Record](https://doi.org/10.7554/eLife.87055.4). Each figure and video has a published reference copy. The tables identify the simulations we can rerun from the released code, the outputs we have checked, and the panels available only as published artwork. For commands and reference hashes, see [REPRODUCIBILITY.md](REPRODUCIBILITY.md).
 
-| Published item | Generating source or reconstruction | Available verification |
+## Main Figures & Videos
+
+| Published item | Source or reconstruction | What you can check |
 |---|---|---|
-| Figure 1a–c | Conceptual drawing of place fields, theta sequences and spike phases | Published plate. An editable drawing was not identified. |
-| Figure 2a–b | Original model schematic and model ingredients | Published plate. The website uses the paper's panel a, supplemented with new circuit/normalization diagrams. |
-| Figure 2c–f | author/fig2cd.m, fig2e.m, fig2f.m | Archived Octave outputs. Python reintegration of Fig. 2f. |
-| Figure 2g–i | author/fig2ghi.m, omega_simulate.m. scripts/paper_phase_grid.m supplies the table-2 axes for panel g. | Released sweep bounds and axis orientation differ from the published panel. Original published plate and three independently integrated conditions are available. |
-| Figure 3a–b | fig3b.m for the trajectory. Activity snapshots can be sampled from elife_linear.integrate. | Original composite, numerical trajectory and synchronized activity profiles available. |
-| Figure 3c–e | fig3cde.m, elife_linear.py, joint_study.py | Population, probe activity and phase events on the same clock. The two-second window is a website display choice. |
-| Figure 4a–h | fig4/fig4ade.m, fig4bdf.m, fig4c.m, Ar_ratio.m, fig4gh.py | Original model scripts, Octave manifests and headless Python export. Website spike counts use explicitly seeded Poisson sampling. |
-| Figure 5a–d | Schematic in the published plate. fig5bcd.m, alternation.py and maze_movie.py reproduce model activity and probe readouts. | Missing expectation2 helper replaced with population-vector decoding. The reproduction seed and event bounds are recorded in code. |
-| Figure 6a–c | Single-cell and population spectra, speed dependence and transient silencing | Published plate. Per-panel source and original analysis choices were not identified in the code release. |
-| Appendix 1, Fig. 1 | Sweep length versus input width and adaptation | Published plate. Original sweep/analysis script unavailable. |
-| Appendix 1, Fig. 2 | Mean offsets and theoretical phase boundary | Published plate. Table-2 interactive sweep and the released frequency sweep address different quantities. |
-| Appendix 1, Fig. 3 | Forward/backward bump amplitude ratio and mean bump height | fig4/Ar_ratio.m and fig4c.m cover a related measurement. Complete appendix-panel generator unavailable. |
-| Appendix 1, Figs. 4–5 | Variable silencing duration and bimodal phase shifts after silencing | Both published plates. Original perturbation/phase-readout scripts unavailable. |
-| Appendix 1, Fig. 6 | Open-field 2D bump trajectory and pooled phase-position distribution | Published plate. The generic 2D network class is included under author/fig4/CANN_mod/. No panel-specific driver identified. |
-| Appendix 1, Fig. 7 | Population firing during a sweep | Published plate. Original analysis and aggregation window unavailable. |
-| Appendix 1, Fig. 8 | Heterogeneous recurrent weights and phase distributions | Published plate. Panel-specific realization and classifier unavailable. |
-| Appendix 1, Fig. 9 | Tracking and phase shift with a 10 ms membrane time constant | Published plate. Original panel script unavailable. |
-| Appendix 1, Fig. 10 | Delayed and anticipative tracking at weak adaptation, phase diagram | Published plate. Released omega_simulate.m implements state classification. Original appendix sweep driver unavailable. |
-| Videos 1–4 | scripts/model_movies.py renders three tracking regimes, bidirectional and predominantly forward sweeps, and the T-maze sweep from simulated activity. | Independent renderings. All four published MP4s are separately hash-checked. reference/video_bursting_activity.m is a related renderer from the authors’ earlier NeurIPS supplementary material. |
+| Figure 1a–c | Conceptual illustration of place fields, theta sequences and spike phases | The published plate preserves the illustration. The source archive does not include an editable drawing. |
+| Figure 2a–b | Published model schematic and components | The website uses panel a alongside new diagrams of recurrent connectivity and divisive normalization. |
+| Figure 2c–f | `author/fig2cd.m`, `fig2e.m`, `fig2f.m` | The Octave output hashes cover these panels. Figure 2f also has a separate Python integration. |
+| Figure 2g–i | `author/fig2ghi.m` and `omega_simulate.m` generate the frequency sweep. `scripts/paper_phase_grid.m` uses the axes from Appendix 1, Table 2 for panel g. | The released sweep differs from the published panel in its bounds and axis orientation. Compare the published plate with the three independently simulated conditions on the website. |
+| Figure 3a–b | `fig3b.m` generates the trajectory. Sample `elife_linear.integrate` for activity snapshots. | Compare the original composite with the numerical trajectory and synchronized activity profiles. |
+| Figure 3c–e | `fig3cde.m`, `elife_linear.py`, `joint_study.py` | The website displays two seconds of population activity, probe firing and phase events on a common clock. |
+| Figure 4a–h | `author/fig4/` contains `fig4ade.m`, `fig4bdf.m`, `fig4c.m`, `Ar_ratio.m` and `fig4gh.py`. | The release includes the model scripts. The reproduction provides Octave output hashes and a headless Python export. The website samples spike counts from a Poisson process with a fixed seed. |
+| Figure 5a–d | The published plate includes the schematic. `fig5bcd.m`, `alternation.py` and `maze_movie.py` generate the model activity and probe readouts. | We use population-vector decoding in place of the missing `expectation2` helper. The reproduction code records the seed and event boundaries. |
+| Figure 6a–c | Published single-cell and population spectra, speed dependence and transient silencing | The plate supplies the reference. The source archive does not specify the panel-level scripts or the original analysis choices. |
+| Videos 1–4 | `scripts/model_movies.py` renders the three tracking regimes, bidirectional and predominantly forward sweeps, and T-maze sweeps from simulated activity. | Compare the four independent renderings with the four hash-verified published MP4s. A related NeurIPS supplementary renderer is included at `reference/video_bursting_activity.m`. |
+
+## Appendix Figures
+
+| Appendix 1 item | Quantity shown | Source and coverage |
+|---|---|---|
+| Fig. 1 | Sweep length versus input width and adaptation | Published plate. The release does not include the parameter sweep or its analysis script. |
+| Fig. 2 | Mean offsets and theoretical phase boundary | Published plate. The interactive Table 2 sweep and the released frequency sweep measure different quantities. |
+| Fig. 3 | Forward/backward bump amplitude ratio and mean bump height | Published plate. `fig4/Ar_ratio.m` and `fig4c.m` cover a related measurement, but only part of the analysis needed for this panel. |
+| Figs. 4–5 | Variable silencing duration and bimodal phase shifts after silencing | Both published plates are available. The release omits the perturbation and phase-readout scripts. |
+| Fig. 6 | Open-field 2D bump trajectory and pooled phase–position distribution | Published plate. `author/fig4/CANN_mod/` contains the generic 2D network class, but the archive lacks a driver for this panel. |
+| Fig. 7 | Population firing during a sweep | Published plate. The original analysis and aggregation window are undocumented. |
+| Fig. 8 | Heterogeneous recurrent weights and phase distributions | Published plate. The specific weight realization and classifier are unavailable. |
+| Fig. 9 | Tracking and phase shift with a 10 ms membrane time constant | Published plate. The release does not include this parameter run’s driver. |
+| Fig. 10 | Delayed and anticipative tracking under weak adaptation | The published phase diagram is available. `omega_simulate.m` implements state classification, but the archive omits the appendix sweep driver. |
 
 ## Interactive website
 
