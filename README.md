@@ -29,7 +29,7 @@
 
 This repository reproduces the core model results and interactive figures from our [2024 eLife paper](https://doi.org/10.7554/eLife.87055.4). In a continuous attractor network of place cells, firing-rate adaptation pushes the activity bump away from recently active locations while a moving position input draws it back. The same mechanism gives rise to five results:
 
-- **1D tracking phase diagram.** The website pairs the published phase diagram with simulations at three input strengths, illustrating traveling waves, oscillatory tracking, and smooth tracking.
+- **1D tracking phase diagram.** The interactive study pairs the published phase diagram with simulations at three input strengths, illustrating traveling waves, oscillatory tracking, and smooth tracking.
 - **Phase precession and procession.** As the animal crosses a place field, forward and backward sweeps shift the firing peak of the same cell toward earlier and later theta phases, respectively.
 - **Unimodal and bimodal firing.** Adaptation suppresses firing on the return sweep, changing whether a place cell has one or two peaks in its theta-phase distribution.
 - **Forward–backward sweeps on a linear track.** The decoded population position advances ahead of the animal and then reverses within a theta cycle.
@@ -37,12 +37,12 @@ This repository reproduces the core model results and interactive figures from o
 
 ## Run the model
 
-The simulations use the official CANNs models `CANN1D_SFA` and `CANN2D_SFA` with the integration conventions of the published figures. Use `--backend numpy` to run the reference solver.
+The simulations use the official [CANNs](https://pypi.org/project/canns/1.5.0/) models `CANN1D_SFA` and `CANN2D_SFA` with the integration conventions of the published figures. Use `--backend numpy` to run the reference solver.
 
 From the repository root, run the linear-track model to generate the tracking and phase-coding figures and their numerical traces:
 
 ```sh
-python3.12 -m venv .venv
+python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements.txt
 python reproductions/tracking/elife_linear.py --out build/linear

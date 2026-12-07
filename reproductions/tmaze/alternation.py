@@ -18,13 +18,30 @@ HERE = Path(__file__).resolve().parent
 N = 256
 DT = 0.1
 WIDTH = 0.3
+# Fig. 5 parameters were calibrated on a 128 x 128 grid. The area ratio keeps
+# spatial integrals comparable when a sum spans more lattice sites.
+REF_GRID = 128
+CELL_AREA_RATIO = (REF_GRID / N) ** 2
+INPUT_NORM_AMP = 190  # Positive input summed over the reference grid.
+TAU_V = 50  # Adaptation time constant in units of the membrane time constant.
+ADAPTATION_STRENGTH = 190 / TAU_V  # Fig. 5 uses m = mbar * tau/tau_v with tau = 1.
+STEM_SPEED = 0.0062 / 5  # Central-arm cue advancement in radians per model time unit.
+CUE_Y_RAD = -0.02  # Fixed lateral displacement places the cue just off the midline.
+WARMUP_MODEL_TIME = 300  # Discard the initial transient before sampling.
+TAU_SEC = 0.003  # One model time unit corresponds to the 3 ms membrane time constant.
+PLOT_TIME_OFFSET_S = -0.5  # Align the retained segment to the published Fig. 5 time axis.
+PROBE_RATE_TO_HZ = 2e4  # Fig. 5 display conversion from dimensionless probe rate to Hz.
+BAND_FACTOR = 0.7  # Released mask scales the central-arm half-width with the kernel width.
+JUNCTION_WIDTH = 10 * N // 256  # Junction shoulder in columns (10 on the published grid).
+INPUT_CORNER_COLS = 5  # Input support tapers over the first five junction columns.
+ACTIVITY_CORNER_COLS = JUNCTION_WIDTH  # Activity tapers across the full shoulder.
 
 
 def maze_mask(diagonal):
     # Use the author's one-based inclusive row and column indices.
     y, x = np.ogrid[1:N+1, 1:N+1]
-    b = int(WIDTH * 0.7 / np.pi * N)
-    w = 10 * N // 256
+    b = int(WIDTH * BAND_FACTOR / np.pi * N)
+    w = JUNCTION_WIDTH
     edge = 3*N//4 - b
     active = (x > N//4) & (y > N//8) & (y < 7*N//8) & (x < 3*N//4+b+2*w)
     active &= (x > edge) | (abs(y - N//2) < b)
@@ -37,8 +54,8 @@ def simulate(seed, backend="canns", observe=None, *, observe_state=None):
     coord = np.linspace(-np.pi, np.pi, N, endpoint=False)
     displacement = np.stack(np.meshgrid(coord + np.pi, coord + np.pi), axis=-1)
     displacement = (displacement + np.pi) % (2*np.pi) - np.pi
-    kernel = (128/N)**2 / (2*np.pi*WIDTH**2) * np.exp(-np.sum(displacement**2, axis=-1)/(2*WIDTH**2))
-    input_mask, active = maze_mask(5), maze_mask(10)
+    kernel = CELL_AREA_RATIO / (2*np.pi*WIDTH**2) * np.exp(-np.sum(displacement**2, axis=-1)/(2*WIDTH**2))
+    input_mask, active = maze_mask(INPUT_CORNER_COLS), maze_mask(ACTIVITY_CORNER_COLS)
     rows, cols = np.nonzero(input_mask)
     keep = active[rows,cols]
     row, col = rows[keep], cols[keep]
@@ -46,37 +63,36 @@ def simulate(seed, backend="canns", observe=None, *, observe_state=None):
     u = np.zeros(len(col))
     v = np.zeros_like(u)
     basis = np.exp(1j * coord)
-    velocity, speed_y = 0.0062/5, -0.02
-    dy = (coord[rows]-speed_y+np.pi)%(2*np.pi)-np.pi
+    dy = (coord[rows]-CUE_Y_RAD+np.pi)%(2*np.pi)-np.pi
     gy = np.exp(-dy**2/(8*WIDTH**2))
-    k, m = 5*(128/N)**2, 190/50
+    k = 5 * CELL_AREA_RATIO
     if backend == "canns":
         from elife_canns import MazeSheet
-        model = MazeSheet(kernel, row, col, k=k, m=m, tau_v=50., dt=DT)
+        model = MazeSheet(kernel, row, col, k=k, m=ADAPTATION_STRENGTH, tau_v=TAU_V, dt=DT)
     elif backend == "numpy":
         kernel_fft = rfft2(kernel)
     else:
         raise ValueError(f"Unknown backend: {backend}")
     rng = np.random.default_rng(seed)
-    nsteps = int(np.ceil((np.pi/2-WIDTH/2)/(velocity*DT)))
+    nsteps = int(np.ceil((np.pi/2-WIDTH/2)/(STEM_SPEED*DT)))
     samples = []
     for i in range(nsteps):
-        loc = (i+1)*DT*velocity
+        loc = (i+1)*DT*STEM_SPEED
         dx = (coord-loc+np.pi)%(2*np.pi)-np.pi
         signal = np.exp(-dx**2/(8*WIDTH**2))[cols]*gy + 0.01*rng.standard_normal(len(cols))
-        signal *= (190*(N/128)**2)/np.maximum(signal, 0).sum()
+        signal *= (INPUT_NORM_AMP / CELL_AREA_RATIO)/np.maximum(signal, 0).sum()
         if backend == "canns":
             rates, adaptation = model.advance(signal[keep])
             v = np.asarray(adaptation)
         else:
             recurrence = irfft2(kernel_fft*rfft2(rate_grid), s=rate_grid.shape)
             u = np.maximum(u + DT*(-u+recurrence[row,col]-v+signal[keep]), 0)
-            v += DT/50*(-v+m*u)
+            v += DT/TAU_V*(-v+ADAPTATION_STRENGTH*u)
             squared = u**2
             rates = squared/(1+k*squared.sum())
         rate_grid[row,col] = rates
-        if i*DT > 300:
-            time = (i*DT-300)*.003-.5
+        if i*DT > WARMUP_MODEL_TIME:
+            time = (i*DT - WARMUP_MODEL_TIME)*TAU_SEC + PLOT_TIME_OFFSET_S
             if observe is not None:
                 observe(i, time, rate_grid)
             if observe_state is not None:
@@ -86,7 +102,7 @@ def simulate(seed, backend="canns", observe=None, *, observe_state=None):
             xcenter = np.angle(rate_grid.sum(axis=0)@basis)
             probe_l = rate_grid[N//2+50-1,3*N//4-1]
             probe_r = rate_grid[N//2-50-1,3*N//4-1]
-            samples.append((time,loc,xcenter,ycenter,probe_l*2e4,probe_r*2e4))
+            samples.append((time,loc,xcenter,ycenter,probe_l*PROBE_RATE_TO_HZ,probe_r*PROBE_RATE_TO_HZ))
     return np.asarray(samples)
 
 
@@ -104,7 +120,7 @@ def summarize(samples):
     peak_indices = [p for p,_ in events]
     probeseq = []
     for name, signal in [('L',left),('R',right)]:
-        peaks, _ = find_peaks(signal, prominence=.05*signal.max(), distance=round(.05/(DT*.003)))
+        peaks, _ = find_peaks(signal, prominence=.05*signal.max(), distance=round(.05/(DT*TAU_SEC)))
         probeseq.extend((int(p),name) for p in peaks)
     return {'seed':None,'grid':[N,N],'time_step_model_units':DT,'analysis_window_s':[float(t[0]),float(t[-1])],
             'branch_entry_threshold_rad':.3,'branch_sequence':sides,'transitions':max(0,len(sides)-1),

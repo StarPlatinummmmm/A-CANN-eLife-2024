@@ -19,11 +19,15 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "core"))
 
 DT = .3  # ms
+RATE_SCALE_TO_HZ = 5000  # Fig. 3 display conversion from dimensionless rate to Hz.
+RELATIVE_CUE_SPEED = 0.55  # Input speed in units of the characteristic velocity a/tau_v.
+INITIAL_CUE_RAD = -5 * np.pi / 8  # Starting stimulus position on the periodic ring.
+PHASE_WRAP_BELOW_RAD = -1.5  # Fig. 3e plots phases below this cut one turn higher.
 
 
 def integrate(mbar, gain, *, sample_activity=None, backend="canns"):
     n, a, tau, tau_v, k = 512, .4, 3, 144, 5
-    speed = a / tau_v * .55
+    speed = a / tau_v * RELATIVE_CUE_SPEED
     duration = 8 * np.pi / speed
     grid = np.linspace(-np.pi, np.pi, n + 1)[:-1]
     # In the original scripts gain=5 pairs with J0=1/5; gain=1 with J0=1.
@@ -39,7 +43,7 @@ def integrate(mbar, gain, *, sample_activity=None, backend="canns"):
         kernel_fft = np.fft.rfft(kernel)
     else:
         raise ValueError(f"Unknown backend: {backend}")
-    loc, time = -5 * np.pi / 8, 0.
+    loc, time = INITIAL_CUE_RAD, 0.
     trace = []
     while time < duration:
         loc += speed * DT
@@ -82,6 +86,7 @@ def write_csv(path, columns, labels):
 
 def figure2(out, backend):
     time_ms, (stimulus, decoded, rate) = integrate(150, 5, backend=backend)
+    # Fig. 2f shows the first fifteenth of the retained lap; export the whole lap.
     shown = slice(0, len(time_ms) // 15)
     offset = decoded - stimulus
     mean = offset[shown].mean()
@@ -115,26 +120,23 @@ def figure3(out, backend):
     cycle = (time_ms - time_ms[np.argmin(np.abs(stimulus))]) / cycle_interval
     nearest = reference[np.argmin(abs(maxima[:, None] - reference), axis=1)]
     raw = (maxima - nearest) * 2 * np.pi / np.diff(reference).mean() + np.pi / 2
-    wrapped = np.where(raw < -1.5, raw + 2 * np.pi, raw)
-    # Explicitly preserve the authors' early-cycle display adjustment in a
-    # separate column, so the measured phases can also be evaluated directly.
+    wrapped = np.where(raw < PHASE_WRAP_BELOW_RAD, raw + 2 * np.pi, raw)
     peak_cycles = cycle[maxima]
-    displayed = np.where(peak_cycles < -5, wrapped + .3 * (np.pi / 2 - wrapped), wrapped)
     write_csv(out / "elife-fig3cde.csv", [time_ms / 1000, cycle, stimulus, decoded, rate],
               "time_since_retained_segment_s,cycle,input_rad,decoded_rad,probe_raw_rate")
-    write_csv(out / "elife-fig3e-peaks.csv", [maxima + 1, peak_cycles, rate[maxima], raw, wrapped, displayed],
-              "matlab_index,cycle,probe_raw_rate,phase_raw_rad,phase_wrapped_rad,phase_displayed_rad")
+    write_csv(out / "elife-fig3e-peaks.csv", [maxima + 1, peak_cycles, rate[maxima], raw, wrapped],
+              "matlab_index,cycle,probe_raw_rate,phase_raw_rad,phase_wrapped_rad")
     fig, axes = plt.subplots(3, 1, sharex=True, figsize=(7, 6.8), constrained_layout=True)
     axes[0].plot(cycle, decoded)
     zero_peaks = find_peaks(-np.abs(decoded))[0]
     axes[0].scatter(cycle[zero_peaks], decoded[zero_peaks], s=7, color="k")
     axes[0].set(ylabel="Position (rad)", title="eLife Fig. 3c–e · position, rate and phase")
-    axes[1].plot(cycle, rate * 5000)
-    axes[1].scatter(peak_cycles, rate[maxima]*5000, s=7, color="k")
-    axes[1].set_ylabel("Rate (author scale)")
-    for phase in (displayed, displayed + 2 * np.pi):
-        axes[2].scatter(peak_cycles - .5, phase, c=rate[maxima], cmap="viridis", s=13)
-    axes[2].set(xlabel="Theta cycle", ylabel="Displayed phase (rad)", xlim=(-12,8), ylim=(-2,4*np.pi))
+    axes[1].plot(cycle, rate * RATE_SCALE_TO_HZ)
+    axes[1].scatter(peak_cycles, rate[maxima] * RATE_SCALE_TO_HZ, s=7, color="k")
+    axes[1].set_ylabel("Firing rate (Hz)")
+    for phase in (wrapped, wrapped + 2 * np.pi):
+        axes[2].scatter(peak_cycles, phase, c=rate[maxima], cmap="viridis", s=13)
+    axes[2].set(xlabel="Theta cycle", ylabel="Theta phase (rad)", xlim=(-12,8), ylim=(-2,4*np.pi))
     fig.savefig(out / "elife-fig3cde.png", dpi=180)
     plt.close(fig)
     return {"m": 145/48, "stored_steps": len(time_ms), "rate_peaks": len(maxima),

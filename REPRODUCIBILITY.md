@@ -5,7 +5,7 @@ Run the commands from the repository root using Python 3.12. The [result-to-code
 ## Set up Python
 
 ```sh
-python3.12 -m venv .venv
+python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements-lock.txt
 ```
@@ -22,11 +22,11 @@ python reproductions/tracking/bimodal.py --script author/fig4/fig4gh.py --output
 python reproductions/tmaze/alternation.py --out build/maze
 ```
 
-- **Linear track.** Open `build/linear/elife-fig2f.png` for population tracking and `elife-fig3cde.png` in the same directory for single-cell phase coding. The corresponding CSV files contain the numerical traces.
+- **Linear track.** Open `build/linear/elife-fig2f.png` for population tracking and `elife-fig3cde.png` in the same directory for single-cell phase coding. The corresponding CSV files contain the numerical traces. In `elife-fig3e-peaks.csv`, each firing peak is recorded at its measured cycle with both raw and wrapped theta phase. Figure 3e plots the wrapped phase and repeats it one turn higher.
 - **Unimodal and bimodal cells.** The original Figure 4g–h analysis writes figures and `panel-data.npz` to `build/cells/`.
 - **T-maze.** Open `build/maze/alternation.png` to inspect decoded lateral position and the firing rates of the two arm probes. The sweep order is recorded in `branches.csv`.
 
-The default backend uses double precision and the official CANNs 1.5.0 SFA update. The [model adapters](reproductions/core/elife_canns.py) implement the published endpoint-free periodic grid, convolution kernel, and rectification order. Figure 2g integrates adaptation from the pre-step drive. Figure 5 restricts activity to the accessible maze and integrates adaptation after rectification. Add `--backend numpy` to any simulation command for the reference integrator. The T-maze uses the same NumPy random stream on both backends (seed 87055).
+The default backend uses double precision and the official [CANNs 1.5.0](https://pypi.org/project/canns/1.5.0/) SFA update. The [model adapters](reproductions/core/elife_canns.py) implement the published endpoint-free periodic grid, convolution kernel, and rectification order. Figure 2g integrates adaptation from the pre-step drive. Figure 5 restricts activity to the accessible maze and integrates adaptation after rectification. Add `--backend numpy` to any simulation command for the reference integrator. The T-maze uses the same NumPy random stream on both backends (seed 87055).
 
 ## Build the interactive study
 
