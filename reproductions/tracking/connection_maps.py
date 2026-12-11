@@ -9,12 +9,14 @@ import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap
 import numpy as np
 
+from spatial_plots import FIGURE_STYLE, FIGURE_WIDTH, maze_geometry
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tmaze"))
-from alternation import maze_mask
+from alternation import ACTIVITY_CORNER_COLS, INPUT_CORNER_COLS, maze_mask
 
 
 def maze_distances():
-    mask = maze_mask(5) & maze_mask(10)
+    mask = maze_mask(INPUT_CORNER_COLS, "canns") & maze_mask(ACTIVITY_CORNER_COLS, "canns")
     row, col = 127, 191  # Junction on the centerlines of the 256-cell grid.
     stem = np.flatnonzero(mask[row] & (np.arange(mask.shape[1]) <= col))
     crossbar = np.flatnonzero(mask[:, col])
@@ -31,8 +33,9 @@ def maze_distances():
     return distance, np.cumsum([0, *sizes])
 
 
+@plt.rc_context(FIGURE_STYLE)
 def draw(out):
-    plt.rcParams.update({"font.size": 14, "axes.linewidth": 1.3,
+    plt.rcParams.update({"axes.linewidth": .8,
                          "font.family": "DejaVu Sans", "text.color": "#1c3736",
                          "axes.labelcolor": "#314a49", "xtick.color": "#415857",
                          "ytick.color": "#415857"})
@@ -42,16 +45,31 @@ def draw(out):
     for name, distance, width in (("linear", abs(coord[:, None]-coord[None, :]), .4),
                                   ("tmaze", maze, .3)):
         weights = np.exp(-distance**2 / (2 * width**2))
-        fig = plt.figure(figsize=(6.0, 4.9))
-        ax = fig.add_axes([.23, .19, .58, .58 * 6 / 4.9])
-        bar = fig.add_axes([.85, .27, .025, .55])
+        # The two standalone website panels share the 210 mm figure width.
+        fig = plt.figure(figsize=(FIGURE_WIDTH / 2, FIGURE_WIDTH / 2))
+        ax = fig.add_axes([.20, .15, .55, .55])
+        bar = fig.add_axes([.81, .21, .018, .43])
+        key = fig.add_axes([.16, .74, .65, .21])
+        key.set_axis_off()
         if name == "linear":
             extent = (-np.pi, np.pi, -np.pi, np.pi)
+            key.plot([coord[0], coord[-1]], [0, 0], "|-", lw=1.3, color="#247f73")
+            key.set(xlim=(-3.6,3.6), ylim=(-1,1))
+            for end, label in ((coord[0],"−π"), (coord[-1],"π")):
+                key.text(end, -.22, label, ha="center", va="top")
+            key.text(0, .22, "Open linear track", ha="center", va="bottom")
             ticks = ([-np.pi, 0, np.pi], ["−π", "0", "π"])
             ax.set_xticks(*ticks)
             ax.set_yticks(*ticks)
             ax.set(xlabel="Source position (rad)", ylabel="Target position (rad)")
         else:
+            env, _ = maze_geometry()
+            env.plot_environment(ax=key, style="scientific")
+            _, w, _, h = env.render_state()["extent"]
+            key.set(xlim=(-6,w+6), ylim=(-6,h+6))
+            for x, label, align in ((-9,"Left arm","right"), (w+9,"Right arm","left")):
+                key.text(x, h*.86, label, ha=align, va="center")
+            key.text(w*.64, h*.22, "Central arm", va="center")
             extent = (0, edges[-1], 0, edges[-1])
             centers = (edges[:-1] + edges[1:]) / 2
             labels = ["Central\narm", "Left\narm", "Right\narm"]
@@ -66,7 +84,7 @@ def draw(out):
         if name == "tmaze":
             ax.invert_yaxis()
         fig.colorbar(im, cax=bar, ticks=[0, .5, 1])
-        bar.set_title(r"$J/J_{\rm peak}$", fontsize=13, pad=9)
+        bar.set_title(r"$J/J_{\rm peak}$", pad=5)
         fig.savefig(out / f"weights-{name}.png", dpi=200)
         plt.close(fig)
 

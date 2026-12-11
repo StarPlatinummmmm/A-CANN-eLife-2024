@@ -11,6 +11,7 @@ import numpy as np
 
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "core"))
+from linear_task import tracking_positions
 
 M = 2.85
 ALPHAS = (.130, .235, .345)
@@ -95,14 +96,12 @@ def simulate(adaptation, alphas, backend="canns"):
     offset = []
     frames = []
     input_frames = []
-    loc = -5*np.pi/8
+    positions = tracking_positions(-5*np.pi/8, SPEED, DT, backend)
     # Keep the fixed model origin for both input and neural coordinates.
     first, stride, count = 18000, 10, 201
     probe_x = np.linspace(-np.pi, np.pi, 160)
     for step in range(90001):
-        loc += SPEED*DT
-        if loc >= np.pi:
-            loc -= 2*np.pi
+        loc = next(positions)
         dist = np.abs(x-loc)
         drive = np.asarray(alphas)[:, None]*np.exp(-np.minimum(dist, 2*np.pi-dist)**2/(4*.4**2))
         if backend == "canns":

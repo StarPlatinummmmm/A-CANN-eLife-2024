@@ -4,7 +4,6 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import runpy
 import sys
 
 import matplotlib
@@ -13,7 +12,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 
-from figure4_backend import figure4_backend
+from figure4_backend import run_figure4
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
@@ -29,8 +28,7 @@ def main():
     # The source predates removal of the np.int alias to the Python int type.
     np.int = int
     np.random.seed(42)
-    with figure4_backend(args.backend):
-        values = runpy.run_path(str(script), run_name="__main__")
+    values = run_figure4(script, script.read_text(), args.backend)
     figures = plt.get_fignums()
     if not figures:
         raise ValueError("The author script produced no figures")

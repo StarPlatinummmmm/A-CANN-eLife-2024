@@ -37,7 +37,7 @@ This repository reproduces the core model results and interactive figures from o
 
 ## Run the model
 
-The simulations use the official [CANNs](https://pypi.org/project/canns/1.5.0/) models `CANN1D_SFA` and `CANN2D_SFA` with the integration conventions of the published figures. Use `--backend numpy` to run the reference solver.
+The simulations use the official [CANNs](https://pypi.org/project/canns/1.5.0/) models `CANN1D_SFA` and `CANN2D_SFA` with the integration conventions of the published figures. The default tasks use [canns-lib](https://pypi.org/project/canns-lib/0.12.0/) spatial agents for the moving position input and polygonal environments for the T-maze. The demonstration movies use its trajectory plots to show the cue alongside the decoded activity. Use `--backend numpy` to run the independent reference solver.
 
 From the repository root, run the linear-track model to generate the tracking and phase-coding figures and their numerical traces:
 

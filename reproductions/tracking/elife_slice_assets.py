@@ -1,6 +1,7 @@
 """Crop the published eLife Figure 2g and export matching ring-model trajectories."""
 import argparse
 from alpha_slice import simulate, write_frames
+from spatial_plots import FIGURE_WIDTH, FIGURE_STYLE, plot_ring_cue
 import pymupdf
 from pathlib import Path
 
@@ -29,23 +30,24 @@ def crop_panel(pdf, directory):
         image.save(directory / "elife-fig2g.png")
 
 
+@plt.rc_context(FIGURE_STYLE)
 def poster(data, directory):
-    plt.rcParams.update({'font.size': 14, 'lines.linewidth': 2.6, 'axes.linewidth': 1.2})
     idx = 70
     x = np.linspace(*data["x"],len(data["u"][0][0]))
     u = np.array(data["u"][0][idx]) * data["uMax"]/255
     cue = np.array(data["input"])
     distance = (x-cue[idx]+np.pi)%(2*np.pi)-np.pi
-    fig, (profile, history) = plt.subplots(2,1,figsize=(6,5.1),layout="constrained")
-    profile.plot(x,u,color="#2266cc")
-    profile.plot(x,data["alpha"][0]*np.exp(-distance**2/(4*data["width"]**2)),"--",color="#b65832")
+    fig, (profile, history) = plt.subplots(2,1,figsize=(FIGURE_WIDTH/2,3.3),layout="constrained")
+    drive, = profile.plot(x,u,color="#2266cc")
+    stimulus, = profile.plot(x,data["alpha"][0]*np.exp(-distance**2/(4*data["width"]**2)),"--",color="#b65832")
     profile.set(xlim=(-np.pi,np.pi),ylabel="Amplitude",xlabel="Ring position (rad)")
     t = np.arange(idx+1)*data["stepMs"]
-    for values, style, color in [(x[data["peakIndex"][0]],"-","#2266cc"),(cue,"--","#b65832")]:
-        for segment in np.split(np.arange(idx+1),np.flatnonzero(abs(np.diff(values[:idx+1]))>np.pi)+1):
-            history.plot(t[segment],values[segment],style,color=color)
-    history.set(xlim=(0,(len(cue)-1)*data["stepMs"]),ylim=(-np.pi,np.pi),
-                xlabel="Time (ms)",ylabel="Position (rad)")
+    cue_path = plot_ring_cue(history, t, cue[:idx+1])
+    peaks = x[data["peakIndex"][0]][:idx+1]
+    for segment in np.split(np.arange(idx+1), np.flatnonzero(abs(np.diff(peaks))>np.pi)+1):
+        peak, = history.plot(t[segment],peaks[segment],color="#2266cc")
+    fig.legend([drive, peak, stimulus, cue_path], ["Network drive", "Network peak", "Input drive", "Position input"],
+               loc="outside lower center", ncols=2, frameon=False)
     fig.savefig(directory/"elife-fig2g-poster.png",dpi=140)
     plt.close(fig)
 

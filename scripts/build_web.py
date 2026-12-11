@@ -38,7 +38,8 @@ def build(inputs, output, backend="canns"):
         shutil.copytree(ROOT / "web", site)
         atlas = site / "atlas" / "joint-study"
         atlas.mkdir(parents=True)
-        provenance = {"backend": backend, "numpy": version("numpy"), "maze_seed": 87055,
+        provenance = {"backend": backend, "numpy": version("numpy"),
+                      "canns-lib": version("canns-lib"), "maze_seed": 87055,
                       "spike_sampling_seed": 42}
         if backend == "canns":
             provenance.update(canns=version("canns"), brainpy=version("brainpy"), jax=version("jax"),

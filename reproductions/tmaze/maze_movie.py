@@ -12,7 +12,7 @@ from matplotlib.colors import LinearSegmentedColormap
 from matplotlib import font_manager
 from PIL import Image, ImageDraw, ImageFont
 from scipy.signal import find_peaks
-from alternation import maze_mask, simulate, summarize, N
+from alternation import ACTIVITY_CORNER_COLS, INPUT_CORNER_COLS, maze_mask, simulate, summarize, N
 
 BLUE, RED, GREEN = "#365a9a", "#bd4142", "#419653"
 ARM_COLORS = {"L": BLUE, "R": RED}
@@ -20,7 +20,7 @@ ARM_COLORS = {"L": BLUE, "R": RED}
 
 def capture(out, backend="canns"):
     times, fields, adaptations = [], [], []
-    mask = maze_mask(5) & maze_mask(10)
+    mask = maze_mask(INPUT_CORNER_COLS, backend) & maze_mask(ACTIVITY_CORNER_COLS, backend)
     rows, cols = np.where(mask)
     roi = np.s_[rows.min():rows.max()+1, cols.min():cols.max()+1]
     # In screen coordinates the animal travels up the stem. Positive lateral is left.
@@ -144,14 +144,15 @@ def field_atlas(data, out):
             rgb[~mask] = 255
             atlas.paste(Image.fromarray(rgb), ((i%columns)*width,(i//columns)*height))
         atlas.save(out/("maze-pair-v-linear.png" if name=="v" else "maze-pair-r.png"))
-    rows_on_track = np.where(maze_mask(5) & maze_mask(10))[0]
+    # The cropped crossbar is centred on paper row N//2-1 and reflected in x.
+    top_row = N//2 - 1 + width//2
     y_probe = int(data["top_col"])-191
     t_ms = (time-bounds[0])*1000
     plt.rcParams.update({"font.size":14, "axes.linewidth":1.25})
     fig,ax=plt.subplots(figsize=(7.8,3.1),layout="constrained")
     for row,label,color in [(127,"Junction","#263a3a"),(177,"Left arm","#365a9a"),
                             (77,"Right arm","#bd4142")]:
-        ax.plot(t_ms,feedback[:,y_probe,rows_on_track.max()-row],label=label,color=color,lw=2.8)
+        ax.plot(t_ms,feedback[:,y_probe,top_row-row],label=label,color=color,lw=2.8)
     ax.set(xlabel="Time (ms)",ylabel="Adaptation V (model units)",ylim=(0,feedback.max()))
     ax.legend(ncol=3,frameon=False,loc="upper right",fontsize=13)
     ax.spines[["right","top"]].set_visible(False)

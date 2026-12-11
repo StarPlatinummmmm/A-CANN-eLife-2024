@@ -17,6 +17,7 @@ SOURCES = {
 }
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "core"))
+from linear_task import tracking_positions
 
 DT = .3  # ms
 RATE_SCALE_TO_HZ = 5000  # Fig. 3 display conversion from dimensionless rate to Hz.
@@ -43,12 +44,11 @@ def integrate(mbar, gain, *, sample_activity=None, backend="canns"):
         kernel_fft = np.fft.rfft(kernel)
     else:
         raise ValueError(f"Unknown backend: {backend}")
-    loc, time = INITIAL_CUE_RAD, 0.
+    positions = tracking_positions(INITIAL_CUE_RAD, speed, DT, backend)
+    time = 0.
     trace = []
     while time < duration:
-        loc += speed * DT
-        if loc >= np.pi:
-            loc -= 2 * np.pi
+        loc = next(positions)
         stimulus_distance = np.abs(grid - loc)
         stimulus_distance = np.minimum(stimulus_distance, 2 * np.pi - stimulus_distance)
         stimulus = .19 * np.exp(-stimulus_distance**2 / (4 * a**2))
@@ -85,19 +85,26 @@ def write_csv(path, columns, labels):
 
 
 def figure2(out, backend):
+    from spatial_plots import FIGURE_STYLE, FIGURE_WIDTH, plot_ring_cue
+
     time_ms, (stimulus, decoded, rate) = integrate(150, 5, backend=backend)
     # Fig. 2f shows the first fifteenth of the retained lap; export the whole lap.
     shown = slice(0, len(time_ms) // 15)
     offset = decoded - stimulus
     mean = offset[shown].mean()
-    fig, ax = plt.subplots(figsize=(6, 3.6), constrained_layout=True)
-    ax.plot(time_ms[shown]/1000, decoded[shown], label="Decoded")
-    ax.plot(time_ms[shown]/1000, stimulus[shown], label="Input")
-    ax.plot(time_ms[shown]/1000, stimulus[shown] + mean, "k--", label="Mean offset")
-    ax.set(xlabel="Time (s)", ylabel="Position (rad)", title="eLife Fig. 2f · oscillatory tracking")
-    ax.legend(frameon=False)
-    fig.savefig(out / "elife-fig2f.png", dpi=180)
-    plt.close(fig)
+    with plt.rc_context(FIGURE_STYLE):
+        fig, ax = plt.subplots(figsize=(FIGURE_WIDTH, 2.5), constrained_layout=True)
+        t = time_ms[shown]
+        ax.plot(t, decoded[shown], label="Decoded")
+        plot_ring_cue(ax, t, stimulus[shown], size=1)
+        ax.plot(t, stimulus[shown] + mean, "k--", label="Mean offset")
+        low, high = min(decoded[shown].min(), stimulus[shown].min()), max(decoded[shown].max(), stimulus[shown].max())
+        pad = .05 * (high-low)
+        ax.set(ylim=(low-pad, high+pad), xlabel="Time (s)", title="eLife Fig. 2f · oscillatory tracking")
+        ax.xaxis.set_major_formatter(lambda ms, _: f"{ms/1000:g}")
+        ax.legend(frameon=False)
+        fig.savefig(out / "elife-fig2f.png", dpi=180)
+        plt.close(fig)
     write_csv(out / "elife-fig2f.csv", [time_ms/1000, stimulus, decoded, rate],
               "time_since_retained_segment_s,input_rad,decoded_rad,probe_raw_rate")
     peaks = find_peaks(offset, prominence=.1)[0]

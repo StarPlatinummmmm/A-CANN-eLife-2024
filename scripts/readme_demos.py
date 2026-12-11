@@ -5,112 +5,118 @@ Usage: python scripts/readme_demos.py build/elife/site/atlas/joint-study assets
 import argparse
 import json
 from pathlib import Path
+import sys
 
 import matplotlib
 matplotlib.use("Agg")
-from matplotlib import font_manager
+import matplotlib.pyplot as plt
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image
 from scipy.signal import find_peaks
 
 
 WIDTH, HEIGHT = 720, 480
 N_FRAMES, DURATION_MS = 62, 80
-INK, BLUE, CUE, RULE = "#243947", "#2266cc", "#ad482b", "#c5d0d3"
-# Each panel occupies about 100 mm of a 210 mm figure.
-FONT = ImageFont.truetype(font_manager.findfont("DejaVu Sans"), round(8 / 72 * WIDTH / (100 / 25.4)))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "reproductions/tracking"))
+from spatial_plots import CUE, FIGURE_STYLE, FIGURE_WIDTH, maze_geometry, plot_ring_cue, recorded_agent
+
+BLUE = "#2266cc"
 
 
 def read_export(path):
     return json.loads(path.read_text().split("=", 1)[1].strip().rstrip(";"))
 
 
-def text(draw, xy, value, anchor="mm", fill=INK):
-    draw.text(xy, value, anchor=anchor, fill=fill, font=FONT)
+def demo_figure():
+    # The README places the two loops side by side across a 210 mm figure.
+    width = FIGURE_WIDTH / 2
+    return plt.figure(figsize=(width, width*HEIGHT/WIDTH), dpi=WIDTH/width, layout="constrained")
+
+
+def frame_image(fig):
+    fig.canvas.draw()
+    return Image.fromarray(np.asarray(fig.canvas.buffer_rgba())).convert("RGB")
 
 
 def linear_frames(atlas):
     series = read_export(atlas / "linear-trace-peak-times.js")
     positions = np.array(series["pos"])
-    cue = np.array(series["input"])
+    cue, center = np.array(series["input"]), np.array(series["center"])
     activity = np.array(series["activity"]) / 255
-    offsets = np.array(series["center"]) - cue
-    peaks = find_peaks(offsets, prominence=.1)[0]
+    peaks = find_peaks(center - cue, prominence=.1)[0]
     start, stop = peaks[len(peaks)//2:len(peaks)//2+3:2]
-    # Follow the moving input so a two-cycle excerpt closes at the same phase.
-    # Fixed track marks below drift by exactly one spacing over the excerpt.
-    step = cue[stop] - cue[start]
+    segment = slice(start, stop+1)
+    t = np.asarray(series["t"])[segment] - series["t"][start]
+    fig = demo_figure()
+    profile, path = fig.subplots(2, 1)
     x = np.linspace(-1.5, 1.5, 589)
-    px = np.arange(85, 674)
-    base, amplitude = 320, 205
-    for index in np.linspace(start, stop, N_FRAMES, endpoint=False):
-        i = int(index)
-        f = index - i
-        loc = (1-f)*cue[i] + f*cue[i+1]
-        r = (1-f)*activity[i] + f*activity[i+1]
-        rates = np.interp(x + loc, positions, r, period=2*np.pi)
-        points = list(zip(px.tolist(), (base - amplitude*rates).round().astype(int).tolist()))
-        frame = Image.new("RGB", (WIDTH, HEIGHT), "white")
-        d = ImageDraw.Draw(frame)
-        text(d, (85, 38), "Population firing rate", "lm", BLUE)
-        text(d, (673, 38), "Moving input  →", "rm", CUE)
-        for value in (0, .5, 1):
-            y = base-amplitude*value
-            d.line((81,y,673,y), fill="#e2e8e9", width=1)
-            text(d, (73,y), f"{value:g}", "rm")
-        d.polygon([(85,base), *points, (673,base)], fill="#deebfc")
-        d.line(points, fill=BLUE, width=5, joint="curve")
-        center = int(px[len(px)//2])
-        for y in range(80, base, 12):
-            d.line((center,y,center,min(y+6,base)), fill=CUE, width=3)
-        d.line((85,base,673,base), fill=INK, width=2)
-        for value in (-1, 0, 1):
-            xp = center+196*value
-            d.line((xp,base,xp,base+5),fill=INK,width=2)
-            text(d,(xp,base+21),str(value))
-        text(d,(center,378),"Position relative to input (rad)")
-        # A strip of physical track, translated by the simulated input position.
-        d.line((85,428,673,428),fill=RULE,width=2)
-        shift = (loc-cue[start])/step
-        for tick in range(-8,9):
-            xp = center + (tick-shift)*step*196
-            if 85 <= xp <= 673:
-                d.line((xp,428,xp,436),fill="#73878d",width=2)
-        d.polygon([(center-6,415),(center+6,415),(center,425)],fill=CUE)
-        text(d,(center,457),"Track in the moving frame")
-        yield frame
+    line, = profile.plot([], [], color=BLUE, lw=1.5)
+    profile.axvline(0, color=CUE, ls="--", lw=1)
+    profile.set(xlim=(x[0],x[-1]), ylim=(0,1.05), xlabel="Position relative to input (rad)",
+                ylabel="Firing rate\n(normalized)")
+    plot_ring_cue(path, t, cue[segment])
+    path.plot(t, center[segment], color=BLUE, lw=1, label="Decoded position")
+    path.set_ylim(min(cue[segment].min(),center[segment].min())-.08,
+                  max(cue[segment].max(),center[segment].max())+.08)
+    path.legend(loc="lower center", bbox_to_anchor=(.5, 1), ncol=2, frameon=False)
+    cursor = path.axvline(0, color="#46535b", lw=.8)
+    try:
+        for index in np.linspace(start, stop, N_FRAMES, endpoint=False):
+            i = int(index)
+            f = index - i
+            loc = (1-f)*cue[i] + f*cue[i+1]
+            r = (1-f)*activity[i] + f*activity[i+1]
+            line.set_data(x, np.interp(x + loc, positions, r, period=2*np.pi))
+            when = np.interp(index-start, np.arange(len(t)), t)
+            cursor.set_xdata([when, when])
+            yield frame_image(fig)
+    finally:
+        plt.close(fig)
 
 
 def maze_frames(atlas):
     data = read_export(atlas / "maze-pair.js")
-    # Peak-to-peak across two cycles, retaining both branches of the rate field.
     start, stop = data["peaks"][0], data["peaks"][2]
     w, h, columns = data["width"], data["height"], data["columns"]
     with Image.open(atlas / "maze-pair-r.png") as image:
         sheet = image.convert("RGB")
-    scale = 2
-    left, top = (WIDTH-scale*w)//2, 83
-    ramp = (matplotlib.colormaps["jet"](np.linspace(0,1,77))[:,:3] * 255).astype("uint8")
-    for index in np.linspace(start, stop, N_FRAMES, endpoint=False):
-        i = round(index)
+    env, cue_x = maze_geometry()
+    extent = (0, w, 0, h)
+    np.testing.assert_equal(env.render_state()["extent"], extent)
+    positions = np.column_stack((np.full(len(data["ms"]), cue_x), h-np.asarray(data["inputY"])))
+    agent = recorded_agent(env, data["ms"], positions)
+    fig = demo_figure()
+    ax = fig.subplots()
+    # Agent.plot_trajectory draws the native maze boundary and both cue artists.
+    agent.plot_trajectory(ax=ax, framerate=None, style="scientific", color=CUE, agent_color=CUE,
+                          point_size=2, agent_marker_size=14, plot_head_direction=False, zorder=3)
+    trail, tip = ax.collections
+    path = np.vstack((trail.get_offsets(), tip.get_offsets()))
+    tip.set_edgecolor("white")
+    tip.set_linewidth(.6)
+    tip.set_label("Position input")
+    def rate_tile(i):
         x, y = i%columns*w, i//columns*h
-        field = sheet.crop((x,y,x+w,y+h)).resize((scale*w,scale*h), Image.Resampling.BILINEAR)
-        frame = Image.new("RGB", (WIDTH, HEIGHT), "white")
-        frame.paste(field,(left,top))
-        d = ImageDraw.Draw(frame)
-        text(d,(left+8,48),"Left arm", "lm")
-        text(d,(left+scale*w-8,48),"Right arm", "rm")
-        # The source coordinates are already oriented for an animal facing up.
-        sy = top + scale*data["inputY"][i]
-        sx = WIDTH//2 - 22
-        d.polygon([(sx-13,sy-6),(sx-13,sy+6),(sx,sy)], fill=CUE, outline="white", width=2)
-        text(d,(WIDTH//2,454),"Firing rate", "rm")
-        text(d,(WIDTH//2+10,454),"Low","lm")
-        for k,color in enumerate(ramp):
-            x0=WIDTH//2+57+k
-            d.line((x0,450,x0,458),fill=tuple(color))
-        text(d,(WIDTH//2+143,454),"High","lm")
-        yield frame
+        return sheet.crop((x,y,x+w,y+h))
+
+    field = ax.imshow(rate_tile(start), origin="upper", extent=extent, interpolation="nearest")
+    ax.set(xlim=(-2,w+2), ylim=(-2,h+2), title="")
+    ax.set_axis_off()
+    for x, label in ((0,"Left arm"), (w,"Right arm")):
+        ax.text(x, h+2, label, va="bottom", ha="left" if x==0 else "right")
+    ax.legend(loc="center right", bbox_to_anchor=(.40, .35), frameon=False)
+    bar = fig.colorbar(matplotlib.cm.ScalarMappable(cmap="jet"), ax=ax, orientation="horizontal",
+                       fraction=.06, pad=.03, aspect=32, ticks=[0, .5, 1])
+    bar.set_label("Normalized firing rate")
+    try:
+        for index in np.linspace(start, stop, N_FRAMES, endpoint=False):
+            i = round(index)
+            field.set_data(rate_tile(i))
+            trail.set_offsets(path[start:i])
+            tip.set_offsets(path[i:i+1])
+            yield frame_image(fig)
+    finally:
+        plt.close(fig)
 
 
 def save_gif(frames, destination, provenance):
@@ -131,5 +137,6 @@ if __name__ == "__main__":
     args = parser.parse_args()
     args.output.mkdir(parents=True,exist_ok=True)
     provenance = (args.atlas / "simulation.json").read_bytes()
+    plt.rcParams.update(FIGURE_STYLE)
     save_gif(linear_frames(args.atlas),args.output/"demo-linear-sweeps.gif",provenance)
     save_gif(maze_frames(args.atlas),args.output/"demo-tmaze-sweeps.gif",provenance)

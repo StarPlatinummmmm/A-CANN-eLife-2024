@@ -10,7 +10,7 @@ import numpy as np
 from scipy.ndimage import gaussian_filter1d
 from scipy.signal import find_peaks
 
-from figure4_backend import figure4_backend
+from figure4_backend import run_figure4
 
 SOURCE = "b57e978dee1f3a843e74b30a395d999f54e252fc739aecec3ef9373d5eee04d5"
 REPEATS = 512
@@ -26,10 +26,8 @@ def collect(script, output, backend="canns"):
     out = {}
     for group, section, pool in [("uni",second,"unimodals"),("bi",first,"bimodals")]:
         # Execute the original integration and cell classification; omit figure styling.
-        env = {"__name__":"__main__"}
         block = imports + "\nN = 512\n" + section.split("spec = np.fft.fft",1)[0]
-        with figure4_backend(backend):
-            exec(compile(block,str(script),"exec"),env)
+        env = run_figure4(script, block, backend)
         candidates=env[pool]
         phase=(env["phases"]+155.)%360.  # Fig. 4g/h: +310 bins at 0.5 degree.
         for col, fraction in enumerate((1/3,2/3)):

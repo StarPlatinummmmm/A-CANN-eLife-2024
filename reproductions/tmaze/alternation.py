@@ -37,7 +37,19 @@ INPUT_CORNER_COLS = 5  # Input support tapers over the first five junction colum
 ACTIVITY_CORNER_COLS = JUNCTION_WIDTH  # Activity tapers across the full shoulder.
 
 
-def maze_mask(diagonal):
+def maze_environment(diagonal):
+    from maze_task import t_maze_environment
+    band = int(WIDTH * BAND_FACTOR / np.pi * N)
+    return t_maze_environment(N, band, JUNCTION_WIDTH, diagonal)
+
+
+def maze_mask(diagonal, backend="numpy"):
+    if backend == "canns":
+        from maze_task import lattice_mask
+        coord = np.linspace(-np.pi, np.pi, N, endpoint=False)
+        return lattice_mask(maze_environment(diagonal), coord)
+    if backend != "numpy":
+        raise ValueError(f"Unknown backend: {backend}")
     # Use the author's one-based inclusive row and column indices.
     y, x = np.ogrid[1:N+1, 1:N+1]
     b = int(WIDTH * BAND_FACTOR / np.pi * N)
@@ -55,7 +67,16 @@ def simulate(seed, backend="canns", observe=None, *, observe_state=None):
     displacement = np.stack(np.meshgrid(coord + np.pi, coord + np.pi), axis=-1)
     displacement = (displacement + np.pi) % (2*np.pi) - np.pi
     kernel = CELL_AREA_RATIO / (2*np.pi*WIDTH**2) * np.exp(-np.sum(displacement**2, axis=-1)/(2*WIDTH**2))
-    input_mask, active = maze_mask(INPUT_CORNER_COLS), maze_mask(ACTIVITY_CORNER_COLS)
+    nsteps = int(np.ceil((np.pi/2-WIDTH/2)/(STEM_SPEED*DT)))
+    input_mask = maze_mask(INPUT_CORNER_COLS, backend)
+    if backend == "canns":
+        from maze_task import lattice_mask, stem_trajectory
+        track = maze_environment(ACTIVITY_CORNER_COLS)
+        active = lattice_mask(track, coord)
+        trajectory = stem_trajectory(track, nsteps, DT, STEM_SPEED, TAU_SEC)
+    else:
+        active = maze_mask(ACTIVITY_CORNER_COLS, backend)
+        trajectory = ((step*DT*STEM_SPEED, 0.) for step in range(1, nsteps + 1))
     rows, cols = np.nonzero(input_mask)
     keep = active[rows,cols]
     row, col = rows[keep], cols[keep]
@@ -63,8 +84,6 @@ def simulate(seed, backend="canns", observe=None, *, observe_state=None):
     u = np.zeros(len(col))
     v = np.zeros_like(u)
     basis = np.exp(1j * coord)
-    dy = (coord[rows]-CUE_Y_RAD+np.pi)%(2*np.pi)-np.pi
-    gy = np.exp(-dy**2/(8*WIDTH**2))
     k = 5 * CELL_AREA_RATIO
     if backend == "canns":
         from elife_canns import MazeSheet
@@ -74,11 +93,12 @@ def simulate(seed, backend="canns", observe=None, *, observe_state=None):
     else:
         raise ValueError(f"Unknown backend: {backend}")
     rng = np.random.default_rng(seed)
-    nsteps = int(np.ceil((np.pi/2-WIDTH/2)/(STEM_SPEED*DT)))
     samples = []
-    for i in range(nsteps):
-        loc = (i+1)*DT*STEM_SPEED
+    for i, (loc, lateral) in enumerate(trajectory):
         dx = (coord-loc+np.pi)%(2*np.pi)-np.pi
+        # The sensory offset belongs to the cue, even if it falls outside the track.
+        dy = (coord-(lateral+CUE_Y_RAD)+np.pi)%(2*np.pi)-np.pi
+        gy = np.exp(-dy**2/(8*WIDTH**2))[rows]
         signal = np.exp(-dx**2/(8*WIDTH**2))[cols]*gy + 0.01*rng.standard_normal(len(cols))
         signal *= (INPUT_NORM_AMP / CELL_AREA_RATIO)/np.maximum(signal, 0).sum()
         if backend == "canns":
