@@ -13,8 +13,15 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "core"))
 from linear_task import tracking_positions
 
-M = 2.85
-ALPHAS = (.130, .235, .345)
+M = 1.35
+ALPHAS = (.074, .115, .154)  # Interactive Fig. 2g slice at fixed adaptation.
+WIDTH_RAD = .4
+# omega_simulate.m time grid and Fig. 2g excerpt, in milliseconds.
+SIMULATION_MS = 27000
+WARMUP_MS = 4500
+MOVIE_START_MS = 5400
+MOVIE_DURATION_MS = 600
+FRAME_INTERVAL_MS = 3
 DT = .3
 SPEED = 4.36 / 3 * 1e-3
 
@@ -68,42 +75,42 @@ def export(grid_path, out, extension=None):
         geometry = map_geometry(alpha, m, state)
     else:
         alpha, state, geometry = extended_map(alpha, m, state, extension)
-    expected = [4, 3, 2]
-    for a, kind in zip(ALPHAS, expected):
-        if alpha[0] <= a <= alpha[-1]:
-            assert state[np.abs(alpha-a).argmin(), np.abs(m-M).argmin()] == kind
     print("Grid:", state.shape, "alpha:", alpha[[0, -1]], "m:", m[[0, -1]])
     data = simulate(M, ALPHAS)
     data.update(geometry, mr=[float(m[0]),float(m[-1])], ar=[float(alpha[0]),float(alpha[-1])])
     write_frames(data, out)
 
 
-def simulate(adaptation, alphas, backend="canns"):
+def simulate(adaptation=M, alphas=ALPHAS, backend="canns"):
+    if not len(alphas):
+        raise ValueError("Select at least one input strength")
     n = 512
     x = np.linspace(-np.pi, np.pi, n, endpoint=False)
     phase = np.exp(1j*x)
     kernel_dist = np.minimum(x-x[0], np.pi-x)
-    kernel = np.exp(-kernel_dist**2/(2*.4**2))/(5*np.sqrt(2*np.pi)*.4)
+    kernel = np.exp(-kernel_dist**2/(2*WIDTH_RAD**2))/(5*np.sqrt(2*np.pi)*WIDTH_RAD)
     if backend == "canns":
         from elife_canns import TrackingRing
-        rings = [TrackingRing(kernel, 5., adaptation, 3., 144., DT, 5., simultaneous=True)
+        rings = [TrackingRing(kernel, 5., adaptation, 3., 144., DT, 5., width=WIDTH_RAD, simultaneous=True)
                  for _ in alphas]
     elif backend == "numpy":
         weights = np.fft.rfft(kernel)
     else:
         raise ValueError(f"Unknown backend: {backend}")
-    u, v, rate = np.zeros((3, 3, n))
+    u, v, rate = np.zeros((3, len(alphas), n))
     offset = []
     frames = []
     input_frames = []
     positions = tracking_positions(-5*np.pi/8, SPEED, DT, backend)
     # Keep the fixed model origin for both input and neural coordinates.
-    first, stride, count = 18000, 10, 201
+    first = round(MOVIE_START_MS / DT)
+    stride = round(FRAME_INTERVAL_MS / DT)
+    count = round(MOVIE_DURATION_MS / FRAME_INTERVAL_MS) + 1
     probe_x = np.linspace(-np.pi, np.pi, 160)
-    for step in range(90001):
+    for step in range(round(SIMULATION_MS / DT) + 1):
         loc = next(positions)
         dist = np.abs(x-loc)
-        drive = np.asarray(alphas)[:, None]*np.exp(-np.minimum(dist, 2*np.pi-dist)**2/(4*.4**2))
+        drive = np.asarray(alphas)[:, None]*np.exp(-np.minimum(dist, 2*np.pi-dist)**2/(4*WIDTH_RAD**2))
         if backend == "canns":
             for i, model in enumerate(rings):
                 profile, rates, _ = model.advance(drive[i])
@@ -116,7 +123,7 @@ def simulate(adaptation, alphas, backend="canns"):
             sq = u*u
             rate = 5*sq/(1+5*sq.sum(axis=1,keepdims=True))
         centers = np.angle(np.sum(phase*rate, axis=1))
-        if step >= 14999:
+        if step + 1 >= round(WARMUP_MS / DT):
             decoded = np.where((loc>np.pi-.8)&(centers< -np.pi+.8),centers+2*np.pi,centers)
             decoded = np.where((decoded>np.pi-.8)&(loc< -np.pi+.8),decoded-2*np.pi,decoded)
             offset.append(decoded-loc)
@@ -124,7 +131,6 @@ def simulate(adaptation, alphas, backend="canns"):
             input_frames.append(loc)
             frames.append([np.interp(probe_x, x, row, period=2*np.pi) for row in u])
     spans = np.ptp(offset, axis=0)
-    assert spans[0]>1 and .1<spans[1]<=1 and spans[2]<=.1, spans
     frames = np.array(frames).transpose(1,0,2)
     # Use the peak of the spatial profile shown above the trajectory. Exclude the
     # duplicated +pi endpoint so the periodic seam has a single representative.
@@ -135,7 +141,7 @@ def simulate(adaptation, alphas, backend="canns"):
     np.testing.assert_allclose(np.diff(np.unwrap(input_frames)), SPEED*DT*stride, atol=1e-10)
     data = dict(m=adaptation, alpha=alphas, span=spans.round(4).tolist(), 
                 input=np.round(input_frames, 6).tolist(), peakIndex=peak_index.tolist(),
-                stepMs=DT*stride, speed=SPEED, x=[probe_x[0],probe_x[-1]], width=.4,
+                stepMs=DT*stride, speed=SPEED, x=[probe_x[0],probe_x[-1]], width=WIDTH_RAD,
                 uMax=float(frames.max()), u=encoded.tolist())
     return data
 

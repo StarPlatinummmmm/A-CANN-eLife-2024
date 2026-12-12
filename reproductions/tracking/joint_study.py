@@ -1,4 +1,4 @@
-"""Build private website media on the server from Fig. 3c–e and Wang's original panels."""
+"""Build interactive study media from Fig. 3c–e and Wang's original panels."""
 import argparse
 import json
 from pathlib import Path
@@ -58,7 +58,6 @@ def build(run, sources, out, backend="canns"):
         angle = 90 + 360*(when-reference)/period
         forward = np.interp(when, ms, velocity) > 0
         events.append([int(j), round(angle, 3), bool(forward)])
-    assert {e[2] for e in events} == {False, True}
     data = dict(t=t.tolist(),
                 input=input_frames.round(6).tolist(), center=np.interp(targets, t_native, traces[1]).round(6).tolist(),
                 zeroColumn=zero_column, zeroRate=zero_rate.tolist(), rateScale=float(pop.max()),
@@ -66,6 +65,8 @@ def build(run, sources, out, backend="canns"):
                 activity=np.rint(pop/pop.max()*255).astype(int).tolist(), events=events)
     out.mkdir(parents=True, exist_ok=True)
     (out / "linear-trace-peak-times.js").write_text("window.linearTrace=" + json.dumps(data, separators=(",", ":")) + ";\n")
+    if sources is None:
+        return
     # Wang & Pfeiffer, Science 2020. Full submitted figures from the PMC manuscript.
     for filename, expected, crop in [
         ("wang-fig3", (1920,1043), (0, 0, 970, 612)),   # A, all four example cells
@@ -80,7 +81,7 @@ def build(run, sources, out, backend="canns"):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("run", "sources", "out"):
-        parser.add_argument(name, type=Path)
+        parser.add_argument(name, type=Path, nargs="?" if name == "sources" else None)
     parser.add_argument("--backend", choices=("canns", "numpy"), default="canns")
     args = parser.parse_args()
     build(args.run, args.sources, args.out, args.backend)

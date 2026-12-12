@@ -1,0 +1,224 @@
+{
+  "python": "3.13.5",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "figure": 10,
+  "metrics": [
+    {
+      "alpha": 0.006,
+      "m": 0.0,
+      "speed_rad_ms": 0.0014533333333333334,
+      "state": "delayed",
+      "offset_mean_rad": -0.0938794015429008,
+      "span_rad": 1.7252865802674933e-13
+    },
+    {
+      "alpha": 0.006,
+      "m": 0.025,
+      "speed_rad_ms": 0.0014533333333333334,
+      "state": "delayed",
+      "offset_mean_rad": -0.0025407620984624164,
+      "span_rad": 1.411093464298574e-13
+    },
+    {
+      "alpha": 0.006,
+      "m": 0.1,
+      "speed_rad_ms": 0.0014533333333333334,
+      "state": "oscillatory",
+      "offset_mean_rad": 0.16497682790289747,
+      "span_rad": 0.6856903132100776
+    },
+    {
+      "alpha": 0.006,
+      "m": 0.15,
+      "speed_rad_ms": 0.0014533333333333334,
+      "state": "traveling",
+      "offset_mean_rad": 0.2035558381380467,
+      "span_rad": 10.765519413344014
+    },
+    {
+      "alpha": 0.006,
+      "m": 0.2,
+      "speed_rad_ms": 0.0014533333333333334,
+      "state": "traveling",
+      "offset_mean_rad": 0.10560906691804692,
+      "span_rad": 10.388208179618868
+    },
+    {
+      "alpha": 0.006,
+      "m": 0.25,
+      "speed_rad_ms": 0.0014533333333333334,
+      "state": "traveling",
+      "offset_mean_rad": 0.10637426201613952,
+      "span_rad": 10.877126139289166
+    },
+    {
+      "alpha": 0.006,
+      "m": 0.3,
+      "speed_rad_ms": 0.0014533333333333334,
+      "state": "traveling",
+      "offset_mean_rad": 0.09649008363455877,
+      "span_rad": 10.570498759580211
+    },
+    {
+      "alpha": 0.012,
+      "m": 0.0,
+      "speed_rad_ms": 0.0014533333333333334,
+      "state": "delayed",
+      "offset_mean_rad": -0.04929763591642157,
+      "span_rad": 9.836575998178887e-14
+    },
+    {
+      "alpha": 0.012,
+      "m": 0.025,
+      "speed_rad_ms": 0.0014533333333333334,
+      "state": "delayed",
+      "offset_mean_rad": -0.0010448520868147919,
+      "span_rad": 8.659739592076221e-14
+    },
+    {
+      "alpha": 0.012,
+      "m": 0.1,
+      "speed_rad_ms": 0.0014533333333333334,
+      "state": "anticipative",
+      "offset_mean_rad": 0.13160323467871254,
+      "span_rad": 6.73683331342545e-13
+    },
+    {
+      "alpha": 0.012,
+      "m": 0.15,
+      "speed_rad_ms": 0.0014533333333333334,
+      "state": "oscillatory",
+      "offset_mean_rad": 0.18908465155839593,
+      "span_rad": 0.42734844677065986
+    },
+    {
+      "alpha": 0.012,
+      "m": 0.2,
+      "speed_rad_ms": 0.0014533333333333334,
+      "state": "traveling",
+      "offset_mean_rad": 0.11335999002450141,
+      "span_rad": 1.028720163396101
+    },
+    {
+      "alpha": 0.012,
+      "m": 0.25,
+      "speed_rad_ms": 0.0014533333333333334,
+      "state": "traveling",
+      "offset_mean_rad": 0.10777626206706818,
+      "span_rad": 10.825987356721075
+    },
+    {
+      "alpha": 0.012,
+      "m": 0.3,
+      "speed_rad_ms": 0.0014533333333333334,
+      "state": "traveling",
+      "offset_mean_rad": 0.16198838730547002,
+      "span_rad": 10.826581749024726
+    },
+    {
+      "alpha": 0.02,
+      "m": 0.0,
+      "speed_rad_ms": 0.0014533333333333334,
+      "state": "delayed",
+      "offset_mean_rad": -0.03153758718880576,
+      "span_rad": 6.439293542825908e-14
+    },
+    {
+      "alpha": 0.02,
+      "m": 0.025,
+      "speed_rad_ms": 0.0014533333333333334,
+      "state": "delayed",
+      "offset_mean_rad": -0.0004451216019606375,
+      "span_rad": 6.006306563222097e-14
+    },
+    {
+      "alpha": 0.02,
+      "m": 0.1,
+      "speed_rad_ms": 0.0014533333333333334,
+      "state": "anticipative",
+      "offset_mean_rad": 0.08483032321724329,
+      "span_rad": 1.8318679906315083e-13
+    },
+    {
+      "alpha": 0.02,
+      "m": 0.15,
+      "speed_rad_ms": 0.0014533333333333334,
+      "state": "anticipative",
+      "offset_mean_rad": 0.1359404336115483,
+      "span_rad": 4.409805853811122e-13
+    },
+    {
+      "alpha": 0.02,
+      "m": 0.2,
+      "speed_rad_ms": 0.0014533333333333334,
+      "state": "anticipative",
+      "offset_mean_rad": 0.18301986733149658,
+      "span_rad": 6.335067914697845e-06
+    },
+    {
+      "alpha": 0.02,
+      "m": 0.25,
+      "speed_rad_ms": 0.0014533333333333334,
+      "state": "oscillatory",
+      "offset_mean_rad": 0.1802058909927975,
+      "span_rad": 0.6573529652189418
+    },
+    {
+      "alpha": 0.02,
+      "m": 0.3,
+      "speed_rad_ms": 0.0014533333333333334,
+      "state": "oscillatory",
+      "offset_mean_rad": 0.15192444790608312,
+      "span_rad": 0.9752456626906361
+    },
+    {
+      "alpha": 0.02,
+      "m": 0.0,
+      "speed_rad_ms": 0.001,
+      "state": "delayed",
+      "offset_mean_rad": -0.02169720235949466,
+      "span_rad": 1.687538997430238e-14
+    },
+    {
+      "alpha": 0.02,
+      "m": 0.0,
+      "speed_rad_ms": 0.0015,
+      "state": "delayed",
+      "offset_mean_rad": -0.03255081477825028,
+      "span_rad": 1.7319479184152442e-14
+    },
+    {
+      "alpha": 0.02,
+      "m": 0.0,
+      "speed_rad_ms": 0.002,
+      "state": "delayed",
+      "offset_mean_rad": -0.04341045180896796,
+      "span_rad": 3.3306690738754696e-14
+    },
+    {
+      "alpha": 0.02,
+      "m": 0.1,
+      "speed_rad_ms": 0.001,
+      "state": "anticipative",
+      "offset_mean_rad": 0.06584205259298852,
+      "span_rad": 5.551115123125783e-14
+    },
+    {
+      "alpha": 0.02,
+      "m": 0.1,
+      "speed_rad_ms": 0.0015,
+      "state": "anticipative",
+      "offset_mean_rad": 0.08633806700400935,
+      "span_rad": 1.1546319456101628e-13
+    },
+    {
+      "alpha": 0.02,
+      "m": 0.1,
+      "speed_rad_ms": 0.002,
+      "state": "anticipative",
+      "offset_mean_rad": 0.0976676293505906,
+      "span_rad": 4.721778523730791e-12
+    }
+  ]
+}

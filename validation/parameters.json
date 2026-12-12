@@ -1,0 +1,7 @@
+{
+  "fig2f": {"tau_ms":3,"tau_v_ms":144,"dt_ms":0.3,"n":512,"a_rad":0.4,"alpha":0.19,"mbar":150,"relative_speed":0.55,"firing_gain":5},
+  "fig3cde": {"tau_ms":3,"tau_v_ms":144,"dt_ms":0.3,"n":512,"a_rad":0.4,"alpha":0.19,"mbar":145,"relative_speed":0.55,"firing_gain":1},
+  "fig2g_interactive": {"m":1.35,"alpha":[0.074,0.115,0.154],"speed_rad_ms":0.0014533333333333334},
+  "fig4gh": {"mbar":[150,151.2],"relative_speed":0.5,"poisson_seed":42,"laps":4,"phase_plot_shift_deg":155},
+  "fig5": {"n_axis":256,"reference_grid":128,"tau_s":0.003,"tau_v_model":50,"dt_model":0.1,"m":3.8,"cue_y_rad":-0.02,"noise_sd":0.01,"seed":87055,"stem_speed_rad_per_model_unit":0.00124}
+}

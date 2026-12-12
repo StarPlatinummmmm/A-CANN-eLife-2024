@@ -21,18 +21,8 @@ def recorded_agent(env, time_ms, positions):
 
 
 def plot_ring_cue(ax, time_ms, cue, *, size=3):
-    """Use the native 1D time-position plot on the paper's ms and radian axes."""
-    env = Environment(dimensionality="1D", boundary_conditions="periodic", scale=2*np.pi)
-    agent = recorded_agent(env, time_ms, (np.asarray(cue) + np.pi)[:, None])
-    agent.plot_trajectory(ax=ax, framerate=None, color=CUE, alpha=1)
-    dots = ax.collections[-1]
-    offsets = dots.get_offsets().copy()
-    # Native 1D plots use minutes and the periodic interval [0, 2π).
-    offsets[:, 0] = (offsets[:, 0] - offsets[0, 0]) * 60_000 + time_ms[0]
-    offsets[:, 1] -= np.pi
-    dots.set_offsets(offsets)
-    dots.set_sizes([size])
-    dots.set_label("Position input")
+    """Plot sampled cue positions directly on the model's millisecond/radian axes."""
+    dots = ax.scatter(time_ms, cue, s=size, color=CUE, label="Position input")
     ax.set(xlabel="Time (ms)", ylabel="Position (rad)", xlim=(time_ms[0], time_ms[-1]),
            ylim=(-np.pi, np.pi))
     return dots

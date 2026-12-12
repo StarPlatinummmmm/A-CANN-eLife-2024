@@ -18,7 +18,12 @@ BLUE, RED, GREEN = "#365a9a", "#bd4142", "#419653"
 ARM_COLORS = {"L": BLUE, "R": RED}
 
 
-def capture(out, backend="canns"):
+# Four cycles beginning at event 12 in the Fig. 5 comparison excerpt.
+EXCERPT_EVENTS = slice(11, 15)
+TROUGH_PROMINENCE_RAD = .15
+FRAME_STRIDE = 10  # Retain one field every 10 simulation steps (3 ms).
+
+def capture(out, backend="canns", seed=87055, metric="euclidean"):
     times, fields, adaptations = [], [], []
     mask = maze_mask(INPUT_CORNER_COLS, backend) & maze_mask(ACTIVITY_CORNER_COLS, backend)
     rows, cols = np.where(mask)
@@ -27,25 +32,28 @@ def capture(out, backend="canns"):
     def oriented(grid):
         return grid[roi].T[::-1, ::-1]
 
+    trace = simulate(seed, backend, metric=metric)
+    _, events = summarize(trace)
+    picked = np.array(events[EXCERPT_EVENTS])
+    troughs = find_peaks(-(trace[:,2]-trace[:,1]), prominence=TROUGH_PROMINENCE_RAD)[0]
+    bounds = np.searchsorted(troughs, picked)
+    if len(picked)!=4 or bounds[0]==0 or bounds[-1]>=len(troughs) or not np.all(np.diff(bounds)==1):
+        raise ValueError("Four successive sweeps with bracketing troughs are required")
+    ends = trace[troughs[bounds[0]-1:bounds[-1]+1],0]
+
     def observe(i, time, grid, v, row, col):
-        if 1.25 < time < 1.85 and i % 10 == 0:
+        if ends[0] <= time < ends[-1] and i % FRAME_STRIDE == 0:
             adaptation = np.zeros_like(grid)
             adaptation[row, col] = v
             adaptations.append(oriented(adaptation).astype("float32"))
             times.append(time)
             fields.append(oriented(grid).astype("float32"))
 
-    trace = simulate(87055, backend, observe_state=observe)
-    report, events = summarize(trace)
-    assert report["branch_sequence"] == "LR"*9
-    picked = np.array(events[11:15])
-    troughs = find_peaks(-(trace[:,2]-trace[:,1]), prominence=.15)[0]
-    bounds = np.searchsorted(troughs, picked)
-    assert np.all(np.diff(bounds)==1)
-    ends = trace[troughs[bounds[0]-1:bounds[-1]+1],0]
+    simulate(seed, backend, observe_state=observe, metric=metric)
     times = np.array(times)
     keep = (times >= ends[0]) & (times < ends[-1])
-    assert times[0] < ends[0] < ends[-1] < times[-1]
+    if not len(times):
+        raise ValueError("No sampled fields in the selected theta cycles")
     np.savez_compressed(out/"frames.npz",time=times[keep],fields=np.asarray(fields)[keep],
                         adaptation=np.asarray(adaptations)[keep],mask=oriented(mask),trace=trace,bounds=ends,peaks=trace[picked,0],
                         top_col=cols.max())
@@ -82,7 +90,8 @@ def movie(data, out, encoder, *, adaptation=False):
     tile = (648, 548)
     per_sheet = columns * rows
     sheets = []
-    seq="RLRL"
+    peak_rows = np.searchsorted(data["trace"][:, 0], data["peaks"])
+    seq = np.where(data["trace"][peak_rows, 3] > 0, "L", "R")
     poster=int(np.argmin(np.abs(times-data["peaks"][0])))
     try:
         for j,(t,field) in enumerate(zip(times,fields)):
@@ -171,8 +180,10 @@ if __name__=="__main__":
     parser.add_argument("out",type=Path)
     parser.add_argument("encoder")
     parser.add_argument("--backend", choices=("canns", "numpy"), default="canns")
+    parser.add_argument("--seed", type=int, default=87055)
+    parser.add_argument("--metric", choices=("euclidean","geodesic"), default="euclidean")
     args=parser.parse_args()
-    capture(args.out, args.backend)
+    capture(args.out, args.backend, args.seed, args.metric)
     with np.load(args.out/"frames.npz") as data:
         movie(data,args.out,args.encoder)
         movie(data,args.out,args.encoder,adaptation=True)

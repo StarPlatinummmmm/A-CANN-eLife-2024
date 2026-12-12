@@ -28,14 +28,15 @@ def draw(spike_file, experimental_panel, output):
                          "xtick.labelsize":12,"ytick.labelsize":12,"axes.linewidth":1.2,"text.color":"#223734",
                          "axes.labelcolor":"#223734","xtick.color":"#223734","ytick.color":"#223734"})
     fig=plt.figure(figsize=(16,8), facecolor="white")
-    original=Image.open(experimental_panel).convert("RGB")
-    assert original.size==(970,612)
+    if experimental_panel is not None:
+        original=Image.open(experimental_panel).convert("RGB")
+        assert original.size==(970,612)
     # Source pixel bounds of the four plots in each row of Wang Fig. 3A.
     # Remove printed lettering outside the data rectangles, then typeset both sides together.
     histogram_bounds=[(95,261),(319,484),(545,712),(765,933)]
     position_bounds=[(96,263),(317,483),(546,712),(766,933)]
     experimental_limits=[100,180,60,120]
-    for side,origin in enumerate((.060,.555)):
+    for side,origin in enumerate((.060,.555) if experimental_panel is not None else (.060,)):
         fig.text(origin,.938,["Simulation","Experiments"][side],fontsize=23,weight="bold",
                  color=["#09695e","#a24730"][side])
         fig.text(origin,.895,["eLife Fig. 4 model · Poisson-sampled spikes",
@@ -95,12 +96,13 @@ def draw(spike_file, experimental_panel, output):
             color_ax.set(yticks=[],xticks=[0,.004],xticklabels=["0","0.004"])
         color_ax.tick_params(labelsize=9,length=2,pad=1)
         fig.text(origin+.205,.058,"Probability",ha="right",va="center",fontsize=12)
-    fig.savefig(output,dpi=215,facecolor="white")
+    crop = "tight" if experimental_panel is None else None
+    fig.savefig(output,bbox_inches=crop,dpi=215,facecolor="white")
     plt.close(fig)
 
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
-    for arg in ("spikes","experiment","out"):p.add_argument(arg,type=Path)
+    for arg in ("spikes","experiment","out"):p.add_argument(arg,type=Path,nargs="?" if arg == "experiment" else None)
     a=p.parse_args()
     draw(a.spikes,a.experiment,a.out)

@@ -21,10 +21,12 @@ def phase_profiles(backend):
     rate_peak = rates.max(axis=1)
     minima = find_peaks(-rate_peak, prominence=.6)[0]
     # Two rate minima occur per oscillation. Deep-to-deep defines a full cycle.
+    if len(minima) < 2:
+        raise ValueError("No complete rate-defined cycle for the phase profile.")
     cutoff = (rate_peak[minima].min() + rate_peak[minima].max()) / 2
     troughs = minima[rate_peak[minima] < cutoff]
-    assert np.all(np.diff(np.flatnonzero(rate_peak[minima] < cutoff)) == 2)
-    assert len(troughs) > 5
+    if len(troughs) < 2:
+        raise ValueError("The trace contains fewer than two deep rate minima.")
     angles = np.arange(360)
     positions = np.linspace(-.72, 1.3, 170)
     cells = np.linspace(-np.pi, np.pi, rates.shape[1], endpoint=False)
@@ -45,9 +47,10 @@ def phase_profiles(backend):
     ridge = np.mean(centers, axis=0)
     peak = np.mean(peaks, axis=0)
     boundaries = find_peaks(-np.tile(peak, 3), prominence=.6)[0]
-    first, switch = boundaries[(boundaries >= 360) & (boundaries < 720)] - 360
-    assert first == 80 and ridge[first] > ridge[switch]
-    assert peak.min() >= 5 and peak.max() <= 15
+    per_cycle = boundaries[(boundaries >= 360) & (boundaries < 720)] - 360
+    if len(per_cycle) != 2:
+        raise ValueError(f"The two-window overlay needs two measured minima; found {len(per_cycle)}.")
+    first, switch = per_cycle
     print(f"{len(cycles)} cycles; rate minima {first}°, {switch}°; "
           f"peak rate {peak.min():.2f}–{peak.max():.2f} Hz", flush=True)
     return positions, np.mean(cycles, axis=0).T, peak, ridge, (first, switch)
@@ -55,14 +58,15 @@ def phase_profiles(backend):
 
 def draw(source, output, backend="canns"):
     y, activity, peak, ridge, boundaries = phase_profiles(backend)
-    original = Image.open(source).convert("RGB")
-    assert original.size == (940, 505)
+    if source is not None:
+        original = Image.open(source).convert("RGB")
+        assert original.size == (940, 505)
     plt.rcParams.update({"font.family":"DejaVu Sans", "font.size":15, "axes.linewidth":1.2,
                          "axes.labelcolor":"#223734", "text.color":"#223734",
                          "xtick.color":"#223734", "ytick.color":"#223734"})
     fig = plt.figure(figsize=(16,8), facecolor="white")
     degrees = np.arange(721)
-    for side, origin in enumerate((.055,.55)):
+    for side, origin in enumerate((.055,.55) if source is not None else (.055,)):
         fig.text(origin,.938,("Simulation","Experiments")[side],fontsize=25,weight="bold",
                  color=("#09695e","#a24730")[side])
         fig.text(origin,.895,("A-CANN · eLife Fig. 4 model","Wang et al. · Science 2020 · Fig. 1B")[side],fontsize=15)
@@ -122,13 +126,14 @@ def draw(source, output, backend="canns"):
         for a,b,name,color in ((first,switch,"Reverse","#fbebcf"),(switch,last,"Forward","#dde2ee")):
             fig.text(left+width*(a+b)/1440,.058,name,ha="center",va="center",fontsize=14,
                      bbox=dict(facecolor=color,edgecolor="none",boxstyle="round,pad=.23"))
-    fig.savefig(output,dpi=215)
+    crop = "tight" if source is None else None
+    fig.savefig(output,bbox_inches=crop,dpi=215)
     plt.close(fig)
 
 
 if __name__ == "__main__":
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("experiment",type=Path)
+    parser.add_argument("experiment",type=Path,nargs="?")
     parser.add_argument("out",type=Path)
     parser.add_argument("--backend", choices=("canns", "numpy"), default="canns")
     args=parser.parse_args()

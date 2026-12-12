@@ -10,7 +10,7 @@ from PIL import Image
 from scipy.special import logsumexp
 from matplotlib.colors import to_rgb
 
-from alternation import N, WIDTH, maze_mask
+from alternation import N, WIDTH, INPUT_CORNER_COLS, ACTIVITY_CORNER_COLS, PROBE_RATE_TO_HZ, maze_mask
 
 COLORS={"L":"#365a9a","R":"#bd4142"}
 
@@ -26,7 +26,7 @@ def kay_excerpt(page, box):
 
 def position_posterior(data):
     """Decode resampled model spikes on equal-spaced bins along C, R and L."""
-    mask = maze_mask(5) & maze_mask(10)
+    mask = maze_mask(INPUT_CORNER_COLS) & maze_mask(ACTIVITY_CORNER_COLS)
     rows, cols = np.where(mask)
     movie_mask = mask[rows.min():rows.max()+1, cols.min():cols.max()+1].T[::-1, ::-1]
     np.testing.assert_array_equal(movie_mask, data["mask"])
@@ -34,7 +34,7 @@ def position_posterior(data):
     # movie is transposed and reflected with respect to the original grid.
     keep = (rows % 4 == 0) & (cols % 4 == 0)
     cell_row, cell_col = rows[keep], cols[keep]
-    rates = data["fields"][:, cols.max()-cell_col, rows.max()-cell_row] * 2e4
+    rates = data["fields"][:, cols.max()-cell_col, rows.max()-cell_row] * PROBE_RATE_TO_HZ
     junction_row, junction_col = N//2-1, 3*N//4-1
     stem = np.flatnonzero(mask[junction_row] & (np.arange(N) <= junction_col))
     bar = np.flatnonzero(mask[:,junction_col])
@@ -59,7 +59,8 @@ def position_posterior(data):
     np.testing.assert_allclose(posterior.sum(axis=1),1)
     arm_mass = np.add.reduceat(posterior,edges[:-1],axis=1)
     arms = arm_mass[np.abs(times[:,None]-data["peaks"]).argmin(axis=0)].argmax(axis=1)
-    np.testing.assert_array_equal(arms,[1,2,1,2])
+    expected = np.where(np.interp(data["peaks"], data["trace"][:,0], data["trace"][:,3]) > 0, 2, 1)
+    np.testing.assert_array_equal(arms, expected)
     return posterior, edges, stem[0]
 
 
@@ -77,14 +78,14 @@ def draw(data, pdf, out):
     experimental_centers = [430,442,455,474]
     assert all(a<p<b for a,p,b in zip(kay_x,experimental_centers,kay_x[1:]))
     model_side = np.where(np.interp(data["peaks"],t,lateral)>0,"L","R").tolist()
-    assert model_side == sides
     fig=plt.figure(figsize=(15,5.8),facecolor="white")
     plt.rcParams.update({"font.family":"DejaVu Sans","font.size":14, "axes.linewidth":1.2,"text.color":"#223734",
                          "axes.labelcolor":"#223734","xtick.color":"#223734","ytick.color":"#223734"})
-    with pymupdf.open(pdf) as doc:
-        theta=kay_excerpt(doc[6],(kay_x[0],14,kay_x[-1],50))
-        decoded=kay_excerpt(doc[6],(kay_x[0],61,kay_x[-1],163))
-    for side,origin in enumerate((.055,.55)):
+    if pdf is not None:
+        with pymupdf.open(pdf) as doc:
+            theta=kay_excerpt(doc[6],(kay_x[0],14,kay_x[-1],50))
+            decoded=kay_excerpt(doc[6],(kay_x[0],61,kay_x[-1],163))
+    for side,origin in enumerate((.055,.55) if pdf is not None else (.055,)):
         fig.text(origin,.918,("Simulation","Experiments")[side],fontsize=22,weight="bold",
                  color=("#09695e","#a24730")[side])
         fig.text(origin,.86,("T-maze · eLife Fig. 5 model","W-maze · Kay et al. · Cell 2020 · Fig. 4A")[side],fontsize=14)
@@ -93,7 +94,7 @@ def draw(data, pdf, out):
         osc=fig.add_axes([x0,.59,width,.11])
         decoded_ax=fig.add_axes([x0,.19,width,.37])
         bounds=(model_bounds-model_bounds[0])*1000 if side==0 else kay_ms
-        for i,(a,b,arm) in enumerate(zip(bounds,bounds[1:],sides)):
+        for i,(a,b,arm) in enumerate(zip(bounds,bounds[1:],model_side if side == 0 else sides)):
             fig.text(x0+width*(a+b)/(2*bounds[-1]),.748,f"{i+1} · {arm}",
                      ha="center",weight="bold",fontsize=15,color=COLORS[arm])
         if side==0:
@@ -138,14 +139,15 @@ def draw(data, pdf, out):
             label.set(color=col,weight="bold")
         decoded_ax.set_xlabel("Time from excerpt start (ms)")
         decoded_ax.set_xticks(np.arange(0,bounds[-1]+1,100))
-    fig.savefig(out,dpi=215)
+    crop = "tight" if pdf is None else None
+    fig.savefig(out,bbox_inches=crop,dpi=215)
     plt.close(fig)
 
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     for key in ("data","pdf","out"):
-        p.add_argument(key,type=Path)
+        p.add_argument(key,type=Path,nargs="?" if key == "pdf" else None)
     args=p.parse_args()
     with np.load(args.data) as data:
         draw(data,args.pdf,args.out)

@@ -8,15 +8,13 @@ import shutil
 from urllib.request import urlopen
 
 BASE = "https://pmc-oa-opendata.s3.amazonaws.com/PMC11262797.1/elife-87055-"
-FILES = ([f"fig{i}.jpg" for i in range(1, 7)]
-         + [f"app1-fig{i}.jpg" for i in range(1, 11)]
-         + [f"video{i}.mp4" for i in range(1, 5)])
+
 
 def retrieve(out):
     out.mkdir(exist_ok=True, parents=True)
     expected = json.loads((Path(__file__).resolve().parents[1] / "reference/publication-sha256.json").read_text())
     manifest = {}
-    for name in FILES:
+    for name in expected:
         target = out / name
         with tempfile.NamedTemporaryFile(dir=out) as tmp:
             h = hashlib.sha256()

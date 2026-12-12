@@ -24,13 +24,16 @@ REF_GRID = 128
 CELL_AREA_RATIO = (REF_GRID / N) ** 2
 INPUT_NORM_AMP = 190  # Positive input summed over the reference grid.
 TAU_V = 50  # Adaptation time constant in units of the membrane time constant.
-ADAPTATION_STRENGTH = 190 / TAU_V  # Fig. 5 uses m = mbar * tau/tau_v with tau = 1.
+# Source Code 1 Fig. 5: mbar=190, tau_v/tau=50, hence m=3.80.
+# Appendix 1—table 3 instead gives tau_v/tau=144/3 and m=3.96.
+ADAPTATION_STRENGTH = 190 / TAU_V
+INPUT_NOISE_SD = .01  # Fig. 5 source: additive Gaussian cue noise before normalization.
 STEM_SPEED = 0.0062 / 5  # Central-arm cue advancement in radians per model time unit.
-CUE_Y_RAD = -0.02  # Fixed lateral displacement places the cue just off the midline.
+CUE_Y_RAD = -0.02  # Fig. 5 source: fixed lateral displacement places the cue just off the midline.
 WARMUP_MODEL_TIME = 300  # Discard the initial transient before sampling.
 TAU_SEC = 0.003  # One model time unit corresponds to the 3 ms membrane time constant.
-PLOT_TIME_OFFSET_S = -0.5  # Align the retained segment to the published Fig. 5 time axis.
-PROBE_RATE_TO_HZ = 2e4  # Fig. 5 display conversion from dimensionless probe rate to Hz.
+PLOT_TIME_OFFSET_S = -0.5  # Fig. 5 source: align the retained segment to the published Fig. 5 time axis.
+PROBE_RATE_TO_HZ = 2e4  # Fig. 5 source display conversion from dimensionless probe rate to Hz.
 BAND_FACTOR = 0.7  # Released mask scales the central-arm half-width with the kernel width.
 JUNCTION_WIDTH = 10 * N // 256  # Junction shoulder in columns (10 on the published grid).
 INPUT_CORNER_COLS = 5  # Input support tapers over the first five junction columns.
@@ -62,7 +65,8 @@ def maze_mask(diagonal, backend="numpy"):
     return active
 
 
-def simulate(seed, backend="canns", observe=None, *, observe_state=None):
+def simulate(seed, backend="canns", observe=None, *, observe_state=None, metric="euclidean",
+             cue_y=CUE_Y_RAD, noise_sd=INPUT_NOISE_SD, adaptation_strength=ADAPTATION_STRENGTH):
     coord = np.linspace(-np.pi, np.pi, N, endpoint=False)
     displacement = np.stack(np.meshgrid(coord + np.pi, coord + np.pi), axis=-1)
     displacement = (displacement + np.pi) % (2*np.pi) - np.pi
@@ -85,9 +89,18 @@ def simulate(seed, backend="canns", observe=None, *, observe_state=None):
     v = np.zeros_like(u)
     basis = np.exp(1j * coord)
     k = 5 * CELL_AREA_RATIO
-    if backend == "canns":
+    if metric == "geodesic":
+        if backend != "canns":
+            raise ValueError("The geodesic comparison uses the CANNs backend")
+        from geodesic import gaussian_weights
+        from elife_canns import GeodesicMazeSheet
+        weights = gaussian_weights(input_mask & active, 2*np.pi/N, WIDTH, kernel[0, 0])
+        model = GeodesicMazeSheet(weights, kernel, row, col, width=WIDTH, k=k, m=adaptation_strength, tau_v=TAU_V, dt=DT)
+    elif metric != "euclidean":
+        raise ValueError(f"Unknown distance metric: {metric}")
+    elif backend == "canns":
         from elife_canns import MazeSheet
-        model = MazeSheet(kernel, row, col, k=k, m=ADAPTATION_STRENGTH, tau_v=TAU_V, dt=DT)
+        model = MazeSheet(kernel, row, col, width=WIDTH, k=k, m=adaptation_strength, tau_v=TAU_V, dt=DT)
     elif backend == "numpy":
         kernel_fft = rfft2(kernel)
     else:
@@ -97,9 +110,9 @@ def simulate(seed, backend="canns", observe=None, *, observe_state=None):
     for i, (loc, lateral) in enumerate(trajectory):
         dx = (coord-loc+np.pi)%(2*np.pi)-np.pi
         # The sensory offset belongs to the cue, even if it falls outside the track.
-        dy = (coord-(lateral+CUE_Y_RAD)+np.pi)%(2*np.pi)-np.pi
+        dy = (coord-(lateral+cue_y)+np.pi)%(2*np.pi)-np.pi
         gy = np.exp(-dy**2/(8*WIDTH**2))[rows]
-        signal = np.exp(-dx**2/(8*WIDTH**2))[cols]*gy + 0.01*rng.standard_normal(len(cols))
+        signal = np.exp(-dx**2/(8*WIDTH**2))[cols]*gy + noise_sd*rng.standard_normal(len(cols))
         signal *= (INPUT_NORM_AMP / CELL_AREA_RATIO)/np.maximum(signal, 0).sum()
         if backend == "canns":
             rates, adaptation = model.advance(signal[keep])
@@ -107,7 +120,7 @@ def simulate(seed, backend="canns", observe=None, *, observe_state=None):
         else:
             recurrence = irfft2(kernel_fft*rfft2(rate_grid), s=rate_grid.shape)
             u = np.maximum(u + DT*(-u+recurrence[row,col]-v+signal[keep]), 0)
-            v += DT/TAU_V*(-v+ADAPTATION_STRENGTH*u)
+            v += DT/TAU_V*(-v+adaptation_strength*u)
             squared = u**2
             rates = squared/(1+k*squared.sum())
         rate_grid[row,col] = rates
@@ -126,11 +139,12 @@ def simulate(seed, backend="canns", observe=None, *, observe_state=None):
     return np.asarray(samples)
 
 
-def summarize(samples):
+def summarize(samples, threshold_rad=WIDTH):
+    """One kernel width separates arm visits from midline fluctuations."""
     t, _, _, y, left, right = samples.T
     events = []
     for sign, name in ((1,'L'),(-1,'R')):
-        threshold = sign*y >= .3
+        threshold = sign*y >= threshold_rad
         transitions = np.diff(np.r_[False,threshold,False].astype(int))
         for begin,end in zip(np.flatnonzero(transitions==1),np.flatnonzero(transitions==-1)):
             peak = begin + np.argmax(sign*y[begin:end])
@@ -143,7 +157,7 @@ def summarize(samples):
         peaks, _ = find_peaks(signal, prominence=.05*signal.max(), distance=round(.05/(DT*TAU_SEC)))
         probeseq.extend((int(p),name) for p in peaks)
     return {'seed':None,'grid':[N,N],'time_step_model_units':DT,'analysis_window_s':[float(t[0]),float(t[-1])],
-            'branch_entry_threshold_rad':.3,'branch_sequence':sides,'transitions':max(0,len(sides)-1),
+            'branch_entry_threshold_rad':threshold_rad,'branch_sequence':sides,'transitions':max(0,len(sides)-1),
             'opposite_transitions':sum(a!=b for a,b in zip(sides,sides[1:])),
             'median_event_interval_s':float(np.median(np.diff(t[peak_indices]))) if len(events)>1 else None,
             'probe_peak_sequence_5pct_prominence':''.join(name for _,name in sorted(probeseq))}, peak_indices
@@ -154,10 +168,11 @@ def main():
     parser.add_argument('--seed',type=int,default=87055)
     parser.add_argument('--backend',choices=['canns','numpy'],default='canns')
     parser.add_argument('--out',type=Path,default=HERE)
+    parser.add_argument('--metric', choices=['euclidean', 'geodesic'], default='euclidean')
     args = parser.parse_args()
-    samples = simulate(args.seed,args.backend)
+    samples = simulate(args.seed,args.backend,metric=args.metric)
     report, indices = summarize(samples)
-    report.update(seed=args.seed,backend=args.backend)
+    report.update(seed=args.seed,backend=args.backend,metric=args.metric)
     args.out.mkdir(parents=True,exist_ok=True)
     (args.out/'metrics.json').write_text(json.dumps(report,indent=2)+'\n')
     with (args.out/'branches.csv').open('w',newline='') as stream:

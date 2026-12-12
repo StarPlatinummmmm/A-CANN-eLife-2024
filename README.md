@@ -27,28 +27,40 @@
 
 ## Overview
 
-This repository reproduces the core model results and interactive figures from our [2024 eLife paper](https://doi.org/10.7554/eLife.87055.4). In a continuous attractor network of place cells, firing-rate adaptation pushes the activity bump away from recently active locations while a moving position input draws it back. The same mechanism gives rise to five results:
+In this qualitative reproduction of our [eLife study](https://doi.org/10.7554/eLife.87055.4), a moving position input draws a localized bump of activity along a track. Firing-rate adaptation suppresses recently active cells, driving the bump past the animal and back again. The two passes through a place field produce theta phase precession and procession. Near a T-maze junction, residual adaptation in one arm favors the other on the next cycle.
 
-- **1D tracking phase diagram.** The interactive study pairs the published phase diagram with simulations at three input strengths, illustrating traveling waves, oscillatory tracking, and smooth tracking.
-- **Phase precession and procession.** As the animal crosses a place field, forward and backward sweeps shift the firing peak of the same cell toward earlier and later theta phases, respectively.
-- **Unimodal and bimodal firing.** Adaptation suppresses firing on the return sweep, changing whether a place cell has one or two peaks in its theta-phase distribution.
-- **Forward–backward sweeps on a linear track.** The decoded population position advances ahead of the animal and then reverses within a theta cycle.
-- **Alternating arm sweeps in a T-maze.** Adaptation persists in the arm just swept, favoring the opposite arm on the next cycle.
+[Figures and analyses](COVERAGE.md) · [Model parameters](PARAMETERS.md) · [Reproduction guide](REPRODUCIBILITY.md)
 
-## Run the model
+## Quick start
 
-The simulations use the official [CANNs](https://pypi.org/project/canns/1.5.0/) models `CANN1D_SFA` and `CANN2D_SFA` with the integration conventions of the published figures. The default tasks use [canns-lib](https://pypi.org/project/canns-lib/0.12.0/) spatial agents for the moving position input and polygonal environments for the T-maze. The demonstration movies use its trajectory plots to show the cue alongside the decoded activity. Use `--backend numpy` to run the independent reference solver.
-
-From the repository root, run the linear-track model to generate the tracking and phase-coding figures and their numerical traces:
+Use Python 3.12 or 3.13. Run these commands from the repository root.
 
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements.txt
-python reproductions/tracking/elife_linear.py --out build/linear
+python reproduce.py linear
 ```
 
-See the [reproduction guide](REPRODUCIBILITY.md) to build the interactive figures, and the [result-to-code map](COVERAGE.md) to find the simulation and readout for each result.
+Open `build/reproduction/linear/elife-fig3cde.png` to see how the timing of the forward and return sweeps changes as the animal crosses a field. The accompanying CSV files contain the trajectory and peak phases.
+
+## Experiments
+
+The ring and sheet models use [CANNs](https://pypi.org/project/canns/1.5.0/) with [canns-lib](https://pypi.org/project/canns-lib/0.12.0/) spatial agents and environments. Each command writes to its own directory under `build/reproduction/` unless specified below.
+
+| Command | Main output |
+| --- | --- |
+| `python reproduce.py linear` | Figs. 2f and 3c–e in `linear/` |
+| `python reproduce.py cells` | Fig. 4 cell responses and phase maps in `cells/` |
+| `python reproduce.py maze` | Fig. 5 arm sequence, probe firing and `maze/alternation.png` |
+| `python reproduce.py core` | Linear, cells and maze in one run |
+| `python reproduce.py phase` | Fig. 2g from 10,101 parameter pairs in `phase/phase-map.pdf`, PNG, SVG and JSON |
+| `python reproduce.py fig6` | Spectra, silencing and recovery in `fig6/E2-Fig6.pdf` and three companion PDFs |
+| `python reproduce.py supplements` | Appendix 1 Figs. 7–10 in `supplements/fig7.pdf` through `fig10.pdf` |
+| `python reproduce.py web` | Interactive model figures in `build/web/site/studies/elife/index.html` |
+| `python reproduce.py check` | Regression tests |
+
+Use a fresh output directory for a second run, for example `python reproduce.py core --out build/second-run`. The [guide](REPRODUCIBILITY.md) describes how to recompute the grid and include experimental images.
 
 ## Independent Experimental References
 

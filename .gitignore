@@ -5,3 +5,5 @@ __pycache__/
 inputs/
 output/
 build/
+.pytest_cache/
+.ruff_cache/

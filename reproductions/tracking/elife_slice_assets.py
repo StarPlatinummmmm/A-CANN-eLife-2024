@@ -31,35 +31,37 @@ def crop_panel(pdf, directory):
 
 
 @plt.rc_context(FIGURE_STYLE)
-def poster(data, directory):
+def poster(data, directory, choice=0, filename="elife-fig2g-poster.png"):
     idx = 70
     x = np.linspace(*data["x"],len(data["u"][0][0]))
-    u = np.array(data["u"][0][idx]) * data["uMax"]/255
+    u = np.array(data["u"][choice][idx]) * data["uMax"]/255
     cue = np.array(data["input"])
     distance = (x-cue[idx]+np.pi)%(2*np.pi)-np.pi
     fig, (profile, history) = plt.subplots(2,1,figsize=(FIGURE_WIDTH/2,3.3),layout="constrained")
     drive, = profile.plot(x,u,color="#2266cc")
-    stimulus, = profile.plot(x,data["alpha"][0]*np.exp(-distance**2/(4*data["width"]**2)),"--",color="#b65832")
+    stimulus, = profile.plot(x,data["alpha"][choice]*np.exp(-distance**2/(4*data["width"]**2)),"--",color="#b65832")
     profile.set(xlim=(-np.pi,np.pi),ylabel="Amplitude",xlabel="Ring position (rad)")
     t = np.arange(idx+1)*data["stepMs"]
     cue_path = plot_ring_cue(history, t, cue[:idx+1])
-    peaks = x[data["peakIndex"][0]][:idx+1]
+    peaks = x[data["peakIndex"][choice]][:idx+1]
     for segment in np.split(np.arange(idx+1), np.flatnonzero(abs(np.diff(peaks))>np.pi)+1):
         peak, = history.plot(t[segment],peaks[segment],color="#2266cc")
     fig.legend([drive, peak, stimulus, cue_path], ["Network drive", "Network peak", "Input drive", "Position input"],
                loc="outside lower center", ncols=2, frameon=False)
-    fig.savefig(directory/"elife-fig2g-poster.png",dpi=140)
+    fig.savefig(directory/filename,dpi=140)
     plt.close(fig)
 
 
 if __name__ == "__main__":
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("pdf",type=Path)
+    parser.add_argument("pdf",type=Path,nargs="?")
     parser.add_argument("directory",type=Path)
     parser.add_argument("--backend", choices=("canns", "numpy"), default="canns")
     args=parser.parse_args()
-    crop_model(args.pdf,args.directory)
-    crop_panel(args.pdf,args.directory)
-    data=simulate(1.35,(.074,.115,.154),args.backend)
+    if args.pdf:
+        crop_model(args.pdf,args.directory)
+        crop_panel(args.pdf,args.directory)
+    data=simulate(backend=args.backend)
     write_frames(data,args.directory/"elife-fig2g-frames.js")
     poster(data,args.directory)
+    poster(data,args.directory,choice=1,filename="elife-fig2g-intermediate.png")

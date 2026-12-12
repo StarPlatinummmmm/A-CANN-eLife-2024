@@ -16,7 +16,7 @@
     const controls=[...box.querySelectorAll('.alpha-choices button')];
     const seek=box.querySelector('.alpha-seek'), play=box.querySelector('.alpha-play');
     const count=d.u[0].length, end=count-1;
-    let choice=0, frame=0, running=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let choice=1, frame=0, running=!matchMedia('(prefers-reduced-motion: reduce)').matches;
     let visible=false, previous=null, elapsed=0, request=0;
     function context(selector,w,h) {
       const c=box.querySelector(selector); c.width=2*w;c.height=2*h;
@@ -32,6 +32,10 @@
       c.textAlign=align;c.fillStyle=color;c.font=size+'px system-ui,sans-serif';c.fillText(s,x,y);
     }
     function drawMap(){
+      // Fractional axes bounds and display limits from scripts/phase_poster.py.
+      const marker=box.querySelector('.grid-cursor circle');
+      marker.setAttribute('cx',410*(.17+.80*(d.alpha[choice]-.0495)/.111));
+      marker.setAttribute('cy',360*(.74-.69*(d.m-.895)/.91));
       // Tick centers in PDF points, relative to the cropped panel's top-left.
       // x = .08 and .16 at 38.2 and 136.8; m = 1 and 1.7 at 119 and 29.5.
       const x=38.2+(d.alpha[choice]-.08)*(136.8-38.2)/.08;

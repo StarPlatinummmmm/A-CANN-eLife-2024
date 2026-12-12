@@ -23,7 +23,8 @@ DT = .3  # ms
 RATE_SCALE_TO_HZ = 5000  # Fig. 3 display conversion from dimensionless rate to Hz.
 RELATIVE_CUE_SPEED = 0.55  # Input speed in units of the characteristic velocity a/tau_v.
 INITIAL_CUE_RAD = -5 * np.pi / 8  # Starting stimulus position on the periodic ring.
-PHASE_WRAP_BELOW_RAD = -1.5  # Fig. 3e plots phases below this cut one turn higher.
+INPUT_AMPLITUDE = .19  # Gaussian cue amplitude in released fig2f.m and fig3cde.m.
+PHASE_WRAP_BELOW_RAD = -1.5  # Released fig3cde.m display seam (rad); add a turn below it.
 
 
 def integrate(mbar, gain, *, sample_activity=None, backend="canns"):
@@ -39,19 +40,20 @@ def integrate(mbar, gain, *, sample_activity=None, backend="canns"):
     u, v, rate = (np.zeros(n) for _ in range(3))
     if backend == "canns":
         from elife_canns import TrackingRing
-        model = TrackingRing(kernel, k, m, tau, tau_v, DT, gain)
+        model = TrackingRing(kernel, k, m, tau, tau_v, DT, gain, width=a)
     elif backend == "numpy":
         kernel_fft = np.fft.rfft(kernel)
     else:
         raise ValueError(f"Unknown backend: {backend}")
     positions = tracking_positions(INITIAL_CUE_RAD, speed, DT, backend)
-    time = 0.
     trace = []
-    while time < duration:
+    # Original left endpoints satisfy step*DT < duration, including a partial final interval.
+    for step in range(int(np.ceil(duration / DT))):
+        time = step * DT
         loc = next(positions)
         stimulus_distance = np.abs(grid - loc)
         stimulus_distance = np.minimum(stimulus_distance, 2 * np.pi - stimulus_distance)
-        stimulus = .19 * np.exp(-stimulus_distance**2 / (4 * a**2))
+        stimulus = INPUT_AMPLITUDE * np.exp(-stimulus_distance**2 / (4 * a**2))
         if backend == "canns":
             _, rates, _ = model.advance(stimulus)
             rate = np.asarray(rates)
@@ -73,7 +75,6 @@ def integrate(mbar, gain, *, sample_activity=None, backend="canns"):
             if sample_activity is not None:
                 sample_activity(len(trace), rate)
             trace.append((loc, center, rate[n // 2 - 1]))
-        time += DT
     trace = np.asarray(trace)
     if not np.isfinite(trace).all():
         raise ArithmeticError("Non-finite activity in the eLife integration")

@@ -1,0 +1,64 @@
+{
+  "python": "3.13.5",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "figure": 9,
+  "metrics": {
+    "physical": {
+      "cycles": 88,
+      "hz": 5.315839389161729,
+      "offset_min": 0.11708540604175921,
+      "offset_max": 0.7632108804457971,
+      "max_abs_y": 0.0,
+      "speed_rad_ms": 0.0015,
+      "probe_half_cycle_displacements": [
+        -0.453321810745428,
+        0.4420844628078562
+      ],
+      "probe_modes": 2,
+      "dt_ms": 0.3
+    },
+    "scaled": {
+      "cycles": 241,
+      "hz": 4.412658654303899,
+      "offset_min": -0.1785842777396569,
+      "offset_max": 1.974699721703451,
+      "max_abs_y": 0.0,
+      "speed_rad_ms": 0.0004583333333333334,
+      "probe_half_cycle_displacements": [
+        -0.16402335002620844,
+        -0.4188851504871247
+      ],
+      "probe_modes": 1,
+      "dt_ms": 0.3
+    },
+    "physical_dt1": {
+      "cycles": 88,
+      "hz": 5.306639329433757,
+      "offset_min": 0.11542147710930895,
+      "offset_max": 0.7644679622189785,
+      "max_abs_y": 0.0,
+      "speed_rad_ms": 0.0015,
+      "dt_ms": 1.0,
+      "probe_half_cycle_displacements": [
+        -0.4477933918960937,
+        0.4480327524332717
+      ],
+      "probe_modes": 2
+    },
+    "scaled_dt1": {
+      "cycles": 241,
+      "hz": 4.4218560786760115,
+      "offset_min": -0.18411405938812875,
+      "offset_max": 1.9360141375075095,
+      "max_abs_y": 0.0,
+      "speed_rad_ms": 0.0004583333333333334,
+      "dt_ms": 1.0,
+      "probe_half_cycle_displacements": [
+        -0.17270380491824802,
+        -0.43965919961356237
+      ],
+      "probe_modes": 1
+    }
+  }
+}

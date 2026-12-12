@@ -8,7 +8,7 @@ from canns.models.basic.cann import CANN1D_SFA, CANN2D_SFA
 class TrackingRing(CANN1D_SFA):
     """Retain the released periodic grid, rate gain and Fig. 2g adaptation order."""
 
-    def __init__(self, kernel, k, m, tau, tau_v, dt, gain=1., simultaneous=False):
+    def __init__(self, kernel, k, m, tau, tau_v, dt, gain=1., *, width, simultaneous=False):
         bm.enable_x64()
         bm.set_dt(dt)
         self.gain = gain
@@ -16,7 +16,7 @@ class TrackingRing(CANN1D_SFA):
         self.step_dt = dt
         # The official update consumes normalized rates before applying the gain.
         self.spectrum = jnp.fft.rfft(jnp.asarray(kernel) * gain)
-        super().__init__(num=len(kernel), k=k, m=m, tau=tau, tau_v=tau_v, a=.4)
+        super().__init__(num=len(kernel), k=k, m=m, tau=tau, tau_v=tau_v, a=width)
         self.advance = bm.jit(self.step)
 
     def make_conn(self):
@@ -27,6 +27,7 @@ class TrackingRing(CANN1D_SFA):
         return jnp.fft.irfft(self.spectrum * jnp.fft.rfft(rate), n=self.shape[0])
 
     def step(self, drive):
+        # Fig. 2g uses a simultaneous Euler step for the slow current.
         old_u, old_v = self.u.value, self.v.value
         super().update(drive)
         if self.simultaneous:
@@ -40,10 +41,10 @@ class TrackingRing(CANN1D_SFA):
 class Figure4Ring:
     """Interface used by the archived Fig. 4 analysis, which samples the pre-step rate."""
 
-    def __init__(self, n, k, m, kernel, tau, tau_v, periodic):
+    def __init__(self, n, k, m, kernel, tau, tau_v, periodic, *, width):
         if not periodic or n != len(kernel):
             raise ValueError("Expected a periodic Fig. 4 ring")
-        self.model = TrackingRing(kernel, k, m, tau, tau_v, tau / 10)
+        self.model = TrackingRing(kernel, k, m, tau, tau_v, tau / 10, width=width)
 
     def update(self, drive, dt):
         if dt != self.model.step_dt:
@@ -55,14 +56,14 @@ class Figure4Ring:
 class MazeSheet(CANN2D_SFA):
     """Use the released maze mask and an exact convolution on its embedding grid."""
 
-    def __init__(self, kernel, row, col, *, k, m, tau_v, dt):
+    def __init__(self, kernel, row, col, *, k, m, tau_v, dt, width):
         bm.enable_x64()
         bm.set_dt(dt)
         self.kernel = jnp.asarray(kernel)
         self.spectrum = jnp.fft.rfft2(self.kernel)
         self.row, self.col = jnp.asarray(row), jnp.asarray(col)
         self.step_dt = dt
-        super().__init__(length=kernel.shape[0], k=k, m=m, tau=1., tau_v=tau_v, a=.3)
+        super().__init__(length=kernel.shape[0], k=k, m=m, tau=1., tau_v=tau_v, a=width)
         self.advance = bm.jit(self.step)
 
     def make_conn(self):
@@ -85,3 +86,17 @@ class MazeSheet(CANN2D_SFA):
         self.v.value = zeros.at[self.row, self.col].set(v)
         squared = u ** 2
         return squared / (1 + self.k * jnp.sum(squared)), v
+
+
+class GeodesicMazeSheet(MazeSheet):
+    """Replace only the recurrent operator of the Fig. 5 CANN."""
+
+    def __init__(self, weights, kernel, row, col, **parameters):
+        bm.enable_x64()
+        self.weights = bm.Variable(jnp.asarray(weights))
+        super().__init__(kernel, row, col, **parameters)
+
+    def _accel_Irec(self, flat_rate):
+        field = flat_rate.reshape(self.kernel.shape)
+        recurrence = self.weights.value @ field[self.row, self.col]
+        return jnp.zeros_like(field).at[self.row, self.col].set(recurrence).ravel()
