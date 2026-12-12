@@ -48,11 +48,10 @@ class Figure4Ring:
             raise ValueError("Expected a periodic Fig. 4 ring")
         self.model = TrackingRing(kernel, k, m, tau, tau_v, tau / 10, width=width)
 
-    def update(self, drive, dt):
-        if dt != self.model.step_dt:
-            raise ValueError("Fig. 4 time step differs from the model configuration")
-        _, _, rate_before_step = self.model.advance(drive)
-        self.r = np.asarray(rate_before_step)
+    def sampled_rates(self, drives):
+        """The rate Fig. 4 samples for each drive, in one jitted pass over the block."""
+        return bm.for_loop(lambda i, drive: self.model.advance(drive)[2],
+                           (bm.arange(len(drives)), drives))
 
 
 class GaussianPlaceCellNetwork(PlaceCellNetwork):

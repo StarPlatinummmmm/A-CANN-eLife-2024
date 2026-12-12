@@ -24,6 +24,7 @@ MOVIE_DURATION_MS = 600
 FRAME_INTERVAL_MS = 3
 DT = .3
 SPEED = 4.36 / 3 * 1e-3
+BLOCK_STEPS = 4096  # Drive blocks for the jitted pass, which bounds the retained history.
 
 
 def extended_map(alpha, m, state, folder):
@@ -81,6 +82,13 @@ def export(grid_path, out, extension=None):
     write_frames(data, out)
 
 
+def seam_offset(centers, loc):
+    """Decoded displacement, unwrapped across the periodic display seam."""
+    decoded = np.where((loc > np.pi - .8) & (centers < -np.pi + .8), centers + 2 * np.pi, centers)
+    decoded = np.where((decoded > np.pi - .8) & (loc < -np.pi + .8), decoded - 2 * np.pi, decoded)
+    return decoded - loc
+
+
 def simulate(adaptation=M, alphas=ALPHAS, backend="canns"):
     if not len(alphas):
         raise ValueError("Select at least one input strength")
@@ -98,9 +106,6 @@ def simulate(adaptation=M, alphas=ALPHAS, backend="canns"):
     else:
         raise ValueError(f"Unknown backend: {backend}")
     u, v, rate = np.zeros((3, len(alphas), n))
-    offset = []
-    frames = []
-    input_frames = []
     positions = RingTracking1D(TrajectoryOnlyModel(), -5*np.pi/8, SPEED, DT,
                                round(SIMULATION_MS / DT) + 1).positions
     # Keep the fixed model origin for both input and neural coordinates.
@@ -108,29 +113,56 @@ def simulate(adaptation=M, alphas=ALPHAS, backend="canns"):
     stride = round(FRAME_INTERVAL_MS / DT)
     count = round(MOVIE_DURATION_MS / FRAME_INTERVAL_MS) + 1
     probe_x = np.linspace(-np.pi, np.pi, 160)
-    for step in range(len(positions)):
-        loc = positions[step]
-        dist = np.abs(x-loc)
-        drive = np.asarray(alphas)[:, None]*np.exp(-np.minimum(dist, 2*np.pi-dist)**2/(4*WIDTH_RAD**2))
-        if backend == "canns":
+    warmup = round(WARMUP_MS / DT)
+    frame_steps = first + stride * np.arange(count)
+    frame_steps = frame_steps[frame_steps < len(positions)]
+    offset = []
+    frames = []
+    if backend == "canns":
+        # One jitted pass per model and block; the drive stays in numpy so the
+        # stimulus is the released one and the scan only integrates the rings.
+        import brainpy.math as bm
+        for start in range(0, len(positions), BLOCK_STEPS):
+            stop = min(start + BLOCK_STEPS, len(positions))
+            loc = positions[start:stop]
+            dist = np.abs(x - loc[:, None])
+            base = np.exp(-np.minimum(dist, 2*np.pi-dist)**2/(4*WIDTH_RAD**2))
+            centers = np.empty((stop - start, len(alphas)))
+            profiles = []
             for i, model in enumerate(rings):
-                profile, rates, _ = model.advance(drive[i])
-                u[i], rate[i] = profile, rates
-        else:
+                profile, rates = bm.for_loop(lambda j, drive: model.advance(drive)[:2],
+                                             (bm.arange(stop - start), alphas[i] * base))
+                profiles.append(np.asarray(profile))
+                centers[:, i] = np.angle(np.sum(phase * np.asarray(rates), axis=1))
+            # The retained window starts one step before the released warmup ends.
+            if stop > warmup - 1:
+                kept = slice(max(0, warmup - 1 - start), None)
+                offset.append(seam_offset(centers[kept], loc[kept][:, None]))
+            for step in frame_steps[(frame_steps >= start) & (frame_steps < stop)]:
+                frames.append([np.interp(probe_x, x, profiles[i][step - start], period=2*np.pi)
+                               for i in range(len(alphas))])
+        offset = np.concatenate(offset)
+        input_frames = positions[frame_steps]
+    else:
+        input_frames = []
+        for step in range(len(positions)):
+            loc = positions[step]
+            dist = np.abs(x-loc)
+            drive = np.asarray(alphas)[:, None]*np.exp(-np.minimum(dist, 2*np.pi-dist)**2/(4*WIDTH_RAD**2))
             dv = DT*(-v+adaptation*u)/144
             u += DT*(-u+np.fft.irfft(weights*np.fft.rfft(rate), n=n)-v+drive)/3
             np.maximum(u, 0, out=u)
             v += dv
             sq = u*u
             rate = 5*sq/(1+5*sq.sum(axis=1,keepdims=True))
-        centers = np.angle(np.sum(phase*rate, axis=1))
-        if step + 1 >= round(WARMUP_MS / DT):
-            decoded = np.where((loc>np.pi-.8)&(centers< -np.pi+.8),centers+2*np.pi,centers)
-            decoded = np.where((decoded>np.pi-.8)&(loc< -np.pi+.8),decoded-2*np.pi,decoded)
-            offset.append(decoded-loc)
-        if first <= step <= first+(count-1)*stride and (step-first)%stride == 0:
-            input_frames.append(loc)
-            frames.append([np.interp(probe_x, x, row, period=2*np.pi) for row in u])
+            centers = np.angle(np.sum(phase*rate, axis=1))
+            if step + 1 >= warmup:
+                offset.append(seam_offset(centers, loc))
+            if first <= step <= first+(count-1)*stride and (step-first)%stride == 0:
+                input_frames.append(loc)
+                frames.append([np.interp(probe_x, x, row, period=2*np.pi) for row in u])
+        offset = np.asarray(offset)
+        input_frames = np.asarray(input_frames)
     spans = np.ptp(offset, axis=0)
     frames = np.array(frames).transpose(1,0,2)
     # Use the peak of the spatial profile shown above the trajectory. Exclude the

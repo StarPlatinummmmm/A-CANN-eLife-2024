@@ -41,12 +41,15 @@ def integrate(mbar, gain, *, sample_activity=None, backend="canns"):
     # Original left endpoints satisfy step*DT < duration, including a partial final interval.
     steps = int(np.ceil(duration / DT))
     if backend == "canns":
+        import brainpy.math as bm
         from elife_canns import TrackingRing
         model = TrackingRing(kernel, k, m, tau, tau_v, DT, gain, width=a)
         model.A = INPUT_AMPLITUDE
         task = RingTracking1D(model, INITIAL_CUE_RAD, speed, DT, steps)
         task.get_data(progress_bar=False)
-        stimuli = task.data
+        # One jitted pass over the stimulus sequence replaces the per-step dispatch.
+        rates = np.asarray(bm.for_loop(lambda i, stimulus: model.advance(stimulus)[1],
+                                       (bm.arange(steps), task.data)))
     elif backend == "numpy":
         kernel_fft = np.fft.rfft(kernel)
         task = RingTracking1D(TrajectoryOnlyModel(), INITIAL_CUE_RAD, speed, DT, steps)
@@ -58,8 +61,7 @@ def integrate(mbar, gain, *, sample_activity=None, backend="canns"):
         time = step * DT
         loc = positions[step]
         if backend == "canns":
-            _, rates, _ = model.advance(stimuli[step])
-            rate = np.asarray(rates)
+            rate = rates[step]
         else:
             stimulus_distance = np.abs(grid - loc)
             stimulus_distance = np.minimum(stimulus_distance, 2 * np.pi - stimulus_distance)

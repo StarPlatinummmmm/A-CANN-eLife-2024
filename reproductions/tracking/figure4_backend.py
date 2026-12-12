@@ -24,6 +24,7 @@ FIELD_RADIUS = 2.5 * WIDTH
 LAPS = 4
 CONDITIONS = {"bi": 150.0, "uni": 151.2}
 SEED = 42
+BLOCK_STEPS = 8192  # Drive blocks for the jitted pass, which bounds the retained history.
 
 # fig4gh.py lines 80–216: smooth decoded displacement for 5 samples, drop
 # the first two troughs, then count distinct peaks and valleys in phase bins.
@@ -106,13 +107,24 @@ def run_figure4(group, backend):
         raise ValueError(f"Unknown backend {backend}")
 
     warmup = steps // 2
-    rates = np.empty((steps - warmup, CELLS))
-    for step, cue in enumerate(positions):
-        delta = np.abs(x - cue)
-        distance = np.minimum(delta, 2 * np.pi - delta)
-        net.update(AMPLITUDE * np.exp(-(distance**2) / (4 * WIDTH**2)), DT)
-        if step >= warmup:
-            rates[step - warmup] = net.r * GAIN_HZ
+    if backend == "canns":
+        # One jitted pass per block; only the retained half is kept in memory.
+        kept = []
+        for start in range(0, steps, BLOCK_STEPS):
+            stop = min(start + BLOCK_STEPS, steps)
+            delta = np.abs(x - positions[start:stop, None])
+            drives = AMPLITUDE * np.exp(-(np.minimum(delta, 2 * np.pi - delta)**2) / (4 * WIDTH**2))
+            block = np.asarray(net.sampled_rates(drives))
+            kept.append(block[max(0, warmup - start):])
+        rates = np.concatenate(kept) * GAIN_HZ
+    else:
+        rates = np.empty((steps - warmup, CELLS))
+        for step, cue in enumerate(positions):
+            delta = np.abs(x - cue)
+            distance = np.minimum(delta, 2 * np.pi - delta)
+            net.update(AMPLITUDE * np.exp(-(distance**2) / (4 * WIDTH**2)), DT)
+            if step >= warmup:
+                rates[step - warmup] = net.r * GAIN_HZ
 
     positions = positions[warmup:]
     decoded = np.angle(rates @ np.exp(1j * x))
