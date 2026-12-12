@@ -11,7 +11,7 @@ import numpy as np
 
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "core"))
-from linear_task import tracking_positions
+from linear_task import RingTracking1D, TrajectoryOnlyModel
 
 M = 1.35
 ALPHAS = (.074, .115, .154)  # Interactive Fig. 2g slice at fixed adaptation.
@@ -101,14 +101,15 @@ def simulate(adaptation=M, alphas=ALPHAS, backend="canns"):
     offset = []
     frames = []
     input_frames = []
-    positions = tracking_positions(-5*np.pi/8, SPEED, DT, backend)
+    positions = RingTracking1D(TrajectoryOnlyModel(), -5*np.pi/8, SPEED, DT,
+                               round(SIMULATION_MS / DT) + 1).positions
     # Keep the fixed model origin for both input and neural coordinates.
     first = round(MOVIE_START_MS / DT)
     stride = round(FRAME_INTERVAL_MS / DT)
     count = round(MOVIE_DURATION_MS / FRAME_INTERVAL_MS) + 1
     probe_x = np.linspace(-np.pi, np.pi, 160)
-    for step in range(round(SIMULATION_MS / DT) + 1):
-        loc = next(positions)
+    for step in range(len(positions)):
+        loc = positions[step]
         dist = np.abs(x-loc)
         drive = np.asarray(alphas)[:, None]*np.exp(-np.minimum(dist, 2*np.pi-dist)**2/(4*WIDTH_RAD**2))
         if backend == "canns":

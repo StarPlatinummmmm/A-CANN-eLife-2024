@@ -18,7 +18,7 @@ from scipy.signal import find_peaks
 WIDTH, HEIGHT = 720, 480
 N_FRAMES, DURATION_MS = 62, 80
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "reproductions/tracking"))
-from spatial_plots import CUE, FIGURE_STYLE, FIGURE_WIDTH, maze_geometry, plot_ring_cue, recorded_agent
+from spatial_plots import CUE, FIGURE_STYLE, FIGURE_WIDTH, maze_geometry, plot_ring_cue, recorded_task
 
 BLUE = "#2266cc"
 
@@ -80,16 +80,16 @@ def maze_frames(atlas):
     w, h, columns = data["width"], data["height"], data["columns"]
     with Image.open(atlas / "maze-pair-r.png") as image:
         sheet = image.convert("RGB")
-    env, cue_x = maze_geometry()
+    task, cue_x = maze_geometry()
     extent = (0, w, 0, h)
-    np.testing.assert_equal(env.render_state()["extent"], extent)
+    np.testing.assert_equal(task.env.render_state()["extent"], extent)
     positions = np.column_stack((np.full(len(data["ms"]), cue_x), h-np.asarray(data["inputY"])))
-    agent = recorded_agent(env, data["ms"], positions)
+    replay = recorded_task(task, data["ms"], positions)
     fig = demo_figure()
     ax = fig.subplots()
-    # Agent.plot_trajectory draws the native maze boundary and both cue artists.
-    agent.plot_trajectory(ax=ax, framerate=None, style="scientific", color=CUE, agent_color=CUE,
-                          point_size=2, agent_marker_size=14, plot_head_direction=False, zorder=3)
+    # The task's agent draws the native maze boundary and both cue artists.
+    replay.agent.plot_trajectory(ax=ax, framerate=None, style="scientific", color=CUE, agent_color=CUE,
+                                 point_size=2, agent_marker_size=14, plot_head_direction=False, zorder=3)
     trail, tip = ax.collections
     path = np.vstack((trail.get_offsets(), tip.get_offsets()))
     tip.set_edgecolor("white")

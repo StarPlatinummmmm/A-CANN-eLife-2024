@@ -56,7 +56,7 @@ def build(inputs, output, backend="canns"):
                       "spike_sampling_seed": 42}
         if backend == "canns":
             provenance.update(canns=version("canns"), brainpy=version("brainpy"), jax=version("jax"),
-                              models=["CANN1D_SFA", "CANN2D_SFA"])
+                              models=["CANN1D_SFA", "PlaceCellNetwork"])
         provenance["experimental_panels"] = bool(inputs)
         (atlas / "simulation.json").write_text(json.dumps(provenance, indent=2) + "\n")
         figures = site / "figures"

@@ -1,7 +1,6 @@
 """Integration and cell classification for eLife Fig. 4g–h (Source Code 1, fig4gh.py)."""
 
 from dataclasses import dataclass
-from itertools import islice
 import hashlib
 from pathlib import Path
 import sys
@@ -13,7 +12,7 @@ from scipy.signal import argrelmax, argrelmin, peak_prominences, peak_widths
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "reproductions/core"))
 sys.path.insert(0, str(ROOT))
-from linear_task import figure4_positions
+from linear_task import PrescribedLapTracking1D
 from author.fig4.CANN_mod.CANN_1D.CANN_1D import CANN_1D
 
 # Source Code 1, fig4gh.py lines 18–46. Both conditions use four laps,
@@ -99,9 +98,7 @@ def run_figure4(group, backend):
         from elife_canns import Figure4Ring
 
         net = Figure4Ring(*args, width=WIDTH)
-        positions = np.fromiter(
-            islice(figure4_positions(SPEED, DT), steps), float, count=steps
-        )
+        positions = PrescribedLapTracking1D(net.model, SPEED, DT, steps).positions
     elif backend == "numpy":
         net = CANN_1D(*args)
         positions = (SPEED * np.arange(steps) * DT) % (2 * np.pi) - np.pi

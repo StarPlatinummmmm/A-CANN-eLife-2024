@@ -63,9 +63,9 @@ def draw(out):
             ax.set_yticks(*ticks)
             ax.set(xlabel="Source position (rad)", ylabel="Target position (rad)")
         else:
-            env, _ = maze_geometry()
-            env.plot_environment(ax=key, style="scientific")
-            _, w, _, h = env.render_state()["extent"]
+            task, _ = maze_geometry()
+            task.env.plot_environment(ax=key, style="scientific")
+            _, w, _, h = task.env.render_state()["extent"]
             key.set(xlim=(-6,w+6), ylim=(-6,h+6))
             for x, label, align in ((-9,"Left arm","right"), (w+9,"Right arm","left")):
                 key.text(x, h*.86, label, ha=align, va="center")

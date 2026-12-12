@@ -1,6 +1,5 @@
 """Compact CANNs recordings for Figs. 3, 4 and 6. All internal times are in ms."""
 from functools import lru_cache
-from itertools import islice
 from typing import NamedTuple
 
 import numpy as np
@@ -8,7 +7,7 @@ from scipy.signal import find_peaks
 
 from elife_linear import INITIAL_CUE_RAD, INPUT_AMPLITUDE
 from figure4_backend import CELLS, WIDTH, DT, TAU, TAU_V, INHIBITION, GAIN_HZ
-from linear_task import tracking_positions
+from linear_task import RingTracking1D, TrajectoryOnlyModel
 
 # MATLAB N/2 is Python index 255. Python's zero-position neuron is index 256.
 PROBE = CELLS // 2 - 1
@@ -35,7 +34,7 @@ def trajectory(speed):
         raise ValueError('Expected positive speed in model coordinates per ms')
     duration = LAPS*2*np.pi/speed
     n = int(np.ceil(duration/DT))
-    cues = np.fromiter(islice(tracking_positions(INITIAL_CUE_RAD,speed,DT,'canns'),n),float,count=n)
+    cues = RingTracking1D(TrajectoryOnlyModel(), INITIAL_CUE_RAD, speed, DT, n).positions
     return cues,int(np.floor(duration*(LAPS-1)/LAPS/DT))+1
 
 

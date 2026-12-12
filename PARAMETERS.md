@@ -15,6 +15,6 @@ The ring represents position in radians. The T-maze uses a two-dimensional sheet
 
 The plotted rate scales are 5,000 Hz per model unit for Fig. 3 and 20,000 for the Fig. 5 probes. The Fig. 4 phase histogram uses a display origin shifted by 155°. Its heatmaps pool all 512 cells following Source Code 1.
 
-The Fig. 5 network uses Euclidean distances with activity confined to the maze mask. For distances along walkable paths, run `python reproductions/tmaze/alternation.py --metric geodesic --out build/geodesic`.
+The Fig. 5 CANNs backend drives a geodesic place-cell network on the navigation task, so its connectivity follows walkable paths. `--backend numpy` keeps the released periodic Euclidean sheet with activity confined to the maze mask.
 
 [Parameter table](validation/parameters.json) · [Ring](reproductions/tracking/elife_linear.py) · [Maze](reproductions/tmaze/alternation.py) · [Spectral protocol](reproductions/tracking/robust_phase.py)

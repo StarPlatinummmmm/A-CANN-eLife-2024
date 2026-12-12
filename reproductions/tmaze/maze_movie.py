@@ -12,7 +12,9 @@ from matplotlib.colors import LinearSegmentedColormap
 from matplotlib import font_manager
 from PIL import Image, ImageDraw, ImageFont
 from scipy.signal import find_peaks
-from alternation import ACTIVITY_CORNER_COLS, INPUT_CORNER_COLS, maze_mask, simulate, summarize, N
+from alternation import (ACTIVITY_CORNER_COLS, DT, INPUT_CORNER_COLS, N, PLOT_TIME_OFFSET_S,
+                         STEM_SPEED, TAU_SEC, WARMUP_MODEL_TIME, maze_mask, place_cell_run,
+                         simulate, summarize)
 
 BLUE, RED, GREEN = "#365a9a", "#bd4142", "#419653"
 ARM_COLORS = {"L": BLUE, "R": RED}
@@ -23,7 +25,7 @@ EXCERPT_EVENTS = slice(11, 15)
 TROUGH_PROMINENCE_RAD = .15
 FRAME_STRIDE = 10  # Retain one field every 10 simulation steps (3 ms).
 
-def capture(out, backend="canns", seed=87055, metric="euclidean"):
+def capture(out, backend="canns", seed=87055, metric=None):
     times, fields, adaptations = [], [], []
     mask = maze_mask(INPUT_CORNER_COLS, backend) & maze_mask(ACTIVITY_CORNER_COLS, backend)
     rows, cols = np.where(mask)
@@ -32,7 +34,13 @@ def capture(out, backend="canns", seed=87055, metric="euclidean"):
     def oriented(grid):
         return grid[roi].T[::-1, ::-1]
 
-    trace = simulate(seed, backend, metric=metric)
+    run = None
+    if backend == "canns":
+        # The place-cell protocol is expensive, so one pass returns both the
+        # readouts and the retained fields.
+        trace, run = place_cell_run(seed, collect_stride=FRAME_STRIDE)
+    else:
+        trace = simulate(seed, backend, metric=metric)
     _, events = summarize(trace)
     picked = np.array(events[EXCERPT_EVENTS])
     troughs = find_peaks(-(trace[:,2]-trace[:,1]), prominence=TROUGH_PROMINENCE_RAD)[0]
@@ -41,23 +49,54 @@ def capture(out, backend="canns", seed=87055, metric="euclidean"):
         raise ValueError("Four successive sweeps with bracketing troughs are required")
     ends = trace[troughs[bounds[0]-1:bounds[-1]+1],0]
 
-    def observe(i, time, grid, v, row, col):
-        if ends[0] <= time < ends[-1] and i % FRAME_STRIDE == 0:
-            adaptation = np.zeros_like(grid)
-            adaptation[row, col] = v
-            adaptations.append(oriented(adaptation).astype("float32"))
-            times.append(time)
-            fields.append(oriented(grid).astype("float32"))
+    if run is None:
+        def observe(i, time, grid, v, row, col):
+            if ends[0] <= time < ends[-1] and i % FRAME_STRIDE == 0:
+                adaptation = np.zeros_like(grid)
+                adaptation[row, col] = v
+                adaptations.append(oriented(adaptation).astype("float32"))
+                times.append(time)
+                fields.append(oriented(grid).astype("float32"))
 
-    simulate(seed, backend, observe_state=observe, metric=metric)
-    times = np.array(times)
-    keep = (times >= ends[0]) & (times < ends[-1])
+        simulate(seed, backend, observe_state=observe, metric=metric)
+        times = np.array(times)
+        keep = (times >= ends[0]) & (times < ends[-1])
+        fields, adaptations = np.asarray(fields)[keep], np.asarray(adaptations)[keep]
+        times = times[keep]
+    else:
+        row, col = run.cells
+        times = (run.steps*DT - WARMUP_MODEL_TIME)*TAU_SEC + PLOT_TIME_OFFSET_S
+        keep = (times >= ends[0]) & (times < ends[-1])
+        if not keep.any():
+            raise ValueError("No sampled fields in the selected theta cycles")
+        def scattered(values):
+            grid = np.zeros((N, N))
+            grid[row, col] = values
+            return oriented(grid).astype("float32")
+        fields = np.stack([scattered(frame) for frame in run.activity[keep]])
+        adaptations = np.stack([scattered(v) for v in run.adaptation[keep]])
+        times = times[keep]
     if not len(times):
         raise ValueError("No sampled fields in the selected theta cycles")
-    np.savez_compressed(out/"frames.npz",time=times[keep],fields=np.asarray(fields)[keep],
-                        adaptation=np.asarray(adaptations)[keep],mask=oriented(mask),trace=trace,bounds=ends,peaks=trace[picked,0],
+    np.savez_compressed(out/"frames.npz",time=times,fields=fields,
+                        adaptation=adaptations,mask=oriented(mask),trace=trace,bounds=ends,peaks=trace[picked,0],
                         top_col=cols.max())
     print("Cycle bounds:",ends,"; excursions:",trace[picked,0],flush=True)
+    if run is not None:
+        theta_sweep_movie(run, out, ends)
+
+
+def theta_sweep_movie(run, out, window):
+    """Render the retained theta cycles with the CANNs place-cell animation."""
+    from canns.analyzer.visualization import create_theta_sweep_place_cell_animation
+
+    times = (run.steps*DT - WARMUP_MODEL_TIME)*TAU_SEC + PLOT_TIME_OFFSET_S
+    keep = (times >= window[0]) & (times < window[-1])
+    create_theta_sweep_place_cell_animation(
+        position_data=run.trajectory[run.steps[keep]], pc_activity_data=run.activity[keep],
+        pc_network=run.model, navigation_task=run.task, dt=FRAME_STRIDE*DT*TAU_SEC, n_step=1,
+        fps=10, figsize=(12, 4), save_path=str(out/"theta-sweep.mp4"), show=False,
+        show_progress_bar=False)
 
 
 def movie(data, out, encoder, *, adaptation=False):
@@ -181,7 +220,7 @@ if __name__=="__main__":
     parser.add_argument("encoder")
     parser.add_argument("--backend", choices=("canns", "numpy"), default="canns")
     parser.add_argument("--seed", type=int, default=87055)
-    parser.add_argument("--metric", choices=("euclidean","geodesic"), default="euclidean")
+    parser.add_argument("--metric", choices=("euclidean","geodesic"), default=None)
     args=parser.parse_args()
     capture(args.out, args.backend, args.seed, args.metric)
     with np.load(args.out/"frames.npz") as data:

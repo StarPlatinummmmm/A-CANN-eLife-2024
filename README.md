@@ -46,7 +46,7 @@ Open `build/reproduction/linear/elife-fig3cde.png` to see how the timing of the 
 
 ## Experiments
 
-The ring and sheet models use [CANNs](https://pypi.org/project/canns/1.5.0/) with [canns-lib](https://pypi.org/project/canns-lib/0.12.0/) spatial agents and environments. Each command writes to its own directory under `build/reproduction/` unless specified below.
+The ring model runs on [CANNs](https://pypi.org/project/canns/1.5.0/) tracking tasks, and the T-maze on its navigation tasks and place-cell network. `canns-lib` arrives as a CANNs dependency and is never imported directly. Each command writes to its own directory under `build/reproduction/` unless specified below.
 
 | Command | Main output |
 | --- | --- |

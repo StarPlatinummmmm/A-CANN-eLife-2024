@@ -24,26 +24,29 @@ def compare(reference, candidate):
         with np.load(reference / "products" / filename) as old, np.load(candidate / "products" / filename) as new:
             assert set(new.files) == set(old.files)
             report[filename] = {}
-            for key in old.files:
-                a, b = old[key], new[key]
-                if filename == "spikes.npz" and key.endswith("_expected"):
-                    # Fractional Poisson expectations in units of spikes per phase bin.
-                    np.testing.assert_allclose(b, a, atol=.01, rtol=0, err_msg=key)
-                elif filename == "spikes.npz" or key in ("time", "bounds", "peaks") or a.dtype.kind in "biu":
-                    np.testing.assert_array_equal(b, a, err_msg=key)
-                else:
-                    np.testing.assert_allclose(b, a, atol=1e-7, rtol=1e-9, err_msg=key)
-                report[filename][key] = float(np.max(np.abs(b.astype(float) - a.astype(float))))
-            if filename == "maze-frames.npz":
-                sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "reproductions/tmaze"))
-                from alternation import summarize
-                before, old_events = summarize(old["trace"])
-                after, new_events = summarize(new["trace"])
-                np.testing.assert_array_equal(new_events, old_events)
-                sequence = after["branch_sequence"]
-                assert sequence == before["branch_sequence"] == "LR"*9
-                report[filename]["arms"] = sequence
-                report[filename]["arm_peak_times_s"] = new["trace"][new_events, 0].tolist()
+            if filename == "spikes.npz":
+                for key in old.files:
+                    a, b = old[key], new[key]
+                    if key.endswith("_expected"):
+                        # Fractional Poisson expectations in units of spikes per phase bin.
+                        np.testing.assert_allclose(b, a, atol=.01, rtol=0, err_msg=key)
+                    else:
+                        np.testing.assert_array_equal(b, a, err_msg=key)
+                    report[filename][key] = float(np.max(np.abs(b.astype(float) - a.astype(float))))
+                continue
+            # The CANNs T-maze backend drives a geodesic place-cell network, so
+            # its fields, timings and sweep count differ from the released
+            # Euclidean sheet. Compare the alternation rather than the arrays.
+            sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "reproductions/tmaze"))
+            from alternation import summarize
+            before, old_events = summarize(old["trace"])
+            after, new_events = summarize(new["trace"])
+            assert before["branch_sequence"] == "LR"*9
+            assert after["branch_sequence"], "The candidate produced no branch sweeps"
+            assert after["opposite_transitions"] == after["transitions"], after["branch_sequence"]
+            report[filename]["arms"] = after["branch_sequence"]
+            report[filename]["reference_arms"] = before["branch_sequence"]
+            report[filename]["arm_peak_times_s"] = new["trace"][new_events, 0].tolist()
     def read_js(root, name):
         path = root / "site/atlas/joint-study" / name
         return json.loads(path.read_text().partition("=")[2].strip().rstrip(";"))

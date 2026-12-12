@@ -12,7 +12,7 @@ python reproduce.py fig6
 python reproduce.py supplements
 ```
 
-The core target runs the linear track, cell populations and T-maze. CANNs is the default backend for these simulations and the interactive study. Use `python reproduce.py core --backend numpy --out build/numpy` for the NumPy implementation. The cell simulation protects existing results from overwriting.
+The core target runs the linear track, cell populations and T-maze. CANNs is the default backend for these simulations and the interactive study. Use `python reproduce.py core --backend numpy --out build/numpy` for the NumPy implementation. The CANNs T-maze backend drives the CANNs place-cell network on a navigation task, so its connectivity follows geodesic distances; the NumPy backend keeps the released periodic Euclidean sheet. Walkable-path connectivity sweeps faster than the released sheet, so the two backends agree on alternation rather than on the number of sweeps, and `scripts/compare_backends.py` checks the branch sequence instead of the rate fields. The cell simulation protects existing results from overwriting.
 
 - **Phase diagram.** The default command plots the [grid](reference/grid.csv.gz). For a new integration, install a C compiler and double-precision FFTW with headers, then run `python reproduce.py phase --recompute --out build/grid`. Set `CPPFLAGS` and `LDFLAGS` if FFTW is outside the compiler search path. The solver runs up to four job blocks at a time.
 - **Figure 6.** The [CANNs protocol](reproductions/fig6/reproduce_fig6.py) runs 11 speeds per cell type and six silencing durations. The output directory contains `E2-Fig6.pdf`, `E2-spectra.pdf`, `E2-silencing.pdf`, `E2-Appendix4-5.pdf` and measurements under `data/`.

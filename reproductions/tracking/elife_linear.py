@@ -17,7 +17,7 @@ SOURCES = {
 }
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "core"))
-from linear_task import tracking_positions
+from linear_task import RingTracking1D, TrajectoryOnlyModel
 
 DT = .3  # ms
 RATE_SCALE_TO_HZ = 5000  # Fig. 3 display conversion from dimensionless rate to Hz.
@@ -38,26 +38,32 @@ def integrate(mbar, gain, *, sample_activity=None, backend="canns"):
     basis = np.exp(1j * grid)
     m = mbar * tau / tau_v
     u, v, rate = (np.zeros(n) for _ in range(3))
+    # Original left endpoints satisfy step*DT < duration, including a partial final interval.
+    steps = int(np.ceil(duration / DT))
     if backend == "canns":
         from elife_canns import TrackingRing
         model = TrackingRing(kernel, k, m, tau, tau_v, DT, gain, width=a)
+        model.A = INPUT_AMPLITUDE
+        task = RingTracking1D(model, INITIAL_CUE_RAD, speed, DT, steps)
+        task.get_data(progress_bar=False)
+        stimuli = task.data
     elif backend == "numpy":
         kernel_fft = np.fft.rfft(kernel)
+        task = RingTracking1D(TrajectoryOnlyModel(), INITIAL_CUE_RAD, speed, DT, steps)
     else:
         raise ValueError(f"Unknown backend: {backend}")
-    positions = tracking_positions(INITIAL_CUE_RAD, speed, DT, backend)
+    positions = task.positions
     trace = []
-    # Original left endpoints satisfy step*DT < duration, including a partial final interval.
-    for step in range(int(np.ceil(duration / DT))):
+    for step in range(steps):
         time = step * DT
-        loc = next(positions)
-        stimulus_distance = np.abs(grid - loc)
-        stimulus_distance = np.minimum(stimulus_distance, 2 * np.pi - stimulus_distance)
-        stimulus = INPUT_AMPLITUDE * np.exp(-stimulus_distance**2 / (4 * a**2))
+        loc = positions[step]
         if backend == "canns":
-            _, rates, _ = model.advance(stimulus)
+            _, rates, _ = model.advance(stimuli[step])
             rate = np.asarray(rates)
         else:
+            stimulus_distance = np.abs(grid - loc)
+            stimulus_distance = np.minimum(stimulus_distance, 2 * np.pi - stimulus_distance)
+            stimulus = INPUT_AMPLITUDE * np.exp(-stimulus_distance**2 / (4 * a**2))
             recurrent = np.fft.irfft(kernel_fft * np.fft.rfft(rate), n=n)
             u += DT / tau * (-u - v + stimulus + recurrent)
             # Both figure scripts update V from the just-updated U, then rectify U.

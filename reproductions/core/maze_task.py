@@ -1,9 +1,10 @@
 """Spatial environment and prescribed central-arm traversal for eLife Fig. 5."""
 import numpy as np
-from canns_lib.spatial import Agent, Environment
+from canns.task.open_loop_navigation import (ActionPolicy, CustomOpenLoopNavigationTask,
+                                             OpenLoopNavigationTask)
 
 
-def t_maze_environment(n, band, shoulder, diagonal):
+def t_maze_boundary(n, band, shoulder, diagonal):
     """Make a solid polygon along the outer pixel edges, in model radians."""
     spacing = 2*np.pi/n
     junction = 3*n//4 - band
@@ -30,21 +31,48 @@ def t_maze_environment(n, band, shoulder, diagonal):
     right = (stop - 1.5)*spacing - np.pi
     for side in (lower, upper):
         side.append((right, side[-1][1]))
-    return Environment(boundary=lower + upper[::-1], dx=spacing)
+    return lower + upper[::-1]
 
 
-def lattice_mask(environment, coord):
+def t_maze_task(n, band, shoulder, diagonal, *, dt, duration=0., speed=0., start_pos=(0., 0.)):
+    """Open-loop navigation task whose environment is the Fig. 5 track.
+
+    The default duration builds the environment only; callers that need a
+    trajectory replay it through ``stem_trajectory``.
+    """
+    return OpenLoopNavigationTask(
+        boundary=t_maze_boundary(n, band, shoulder, diagonal), dx=2*np.pi/n, start_pos=start_pos,
+        duration=duration, dt=dt, speed_mean=speed, speed_std=0., rotational_velocity_std=0.,
+        rng_seed=0, progress_bar=False)
+
+
+def lattice_mask(task, coord):
     """Query membership in row (y), column (x) order on the periodic sheet."""
-    inside = environment.check_if_position_is_in_environment
+    inside = task.env.check_if_position_is_in_environment
     return np.fromiter((inside((x, y)) for y in coord for x in coord),
                        dtype=bool, count=coord.size**2).reshape(coord.size, coord.size)
 
 
-def stem_trajectory(environment, steps, dt, speed, seconds_per_unit):
-    """Replay the prescribed stem traversal and yield the animal's (x, y)."""
+class StemTraversalPolicy(ActionPolicy):
+    """Prescribed central-arm traversal: the cue advances along x on the midline."""
+
+    def __init__(self, dt, speed):
+        self.dt, self.speed = dt, speed
+
+    def compute_action(self, step_idx, agent):
+        return {"forced_next_position": np.array([(step_idx + 1) * self.dt * self.speed, 0.])}
+
+
+def stem_trajectory(task, steps, dt, speed, seconds_per_unit):
+    """Replay the prescribed stem traversal and return the animal's (x, y) per step."""
     step_seconds = dt * seconds_per_unit
-    agent = Agent(environment, params={"dt": step_seconds, "save_history": False},
-                  init_pos=(0., 0.), init_vel=(speed / seconds_per_unit, 0.), rng_seed=0)
-    for step in range(1, steps + 1):
-        agent.update(dt=step_seconds, forced_next_position=(step*dt*speed, 0.))
-        yield agent.pos
+    replay = CustomOpenLoopNavigationTask(
+        boundary=task.boundary, dx=task.dx, start_pos=task.start_pos,
+        duration=steps * step_seconds, dt=step_seconds, speed_mean=speed / seconds_per_unit,
+        speed_std=0., rotational_velocity_std=0., rng_seed=0, progress_bar=False,
+        action_policy=StemTraversalPolicy(dt, speed))
+    # The base class truncates the step count from the duration; the protocol fixes it.
+    replay.total_steps = int(steps)
+    replay.run_steps = np.arange(replay.total_steps)
+    replay.get_data()
+    return replay.data.position

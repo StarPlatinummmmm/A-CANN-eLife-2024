@@ -1,8 +1,10 @@
-"""Paper-specific Euler conventions on the official CANNs SFA models (float64)."""
+"""Paper-specific conventions on the official CANNs models (float64)."""
 import brainpy.math as bm
+import jax
 import jax.numpy as jnp
 import numpy as np
-from canns.models.basic.cann import CANN1D_SFA, CANN2D_SFA
+from canns.models.basic.cann import CANN1D_SFA
+from canns.models.basic.theta_sweep_model import PlaceCellNetwork
 
 
 class TrackingRing(CANN1D_SFA):
@@ -53,50 +55,31 @@ class Figure4Ring:
         self.r = np.asarray(rate_before_step)
 
 
-class MazeSheet(CANN2D_SFA):
-    """Use the released maze mask and an exact convolution on its embedding grid."""
+class GaussianPlaceCellNetwork(PlaceCellNetwork):
+    """Fig. 5 connectivity on canns' geodesic place-cell network.
 
-    def __init__(self, kernel, row, col, *, k, m, tau_v, dt, width):
+    ``PlaceCellNetwork`` exponentiates the geodesic length itself
+    (``exp(-d / 2a²)``); the released model uses a Gaussian in distance,
+    ``exp(-d² / 2a²)``, for the recurrent kernel. Its cue is wider still,
+    ``exp(-d² / 8a²)``, so the input bump keeps ``a`` as the recurrent width
+    and doubles it for the drive.
+    """
+
+    def __init__(self, *args, **kwargs):
         bm.enable_x64()
-        bm.set_dt(dt)
-        self.kernel = jnp.asarray(kernel)
-        self.spectrum = jnp.fft.rfft2(self.kernel)
-        self.row, self.col = jnp.asarray(row), jnp.asarray(col)
-        self.step_dt = dt
-        super().__init__(length=kernel.shape[0], k=k, m=m, tau=1., tau_v=tau_v, a=width)
-        self.advance = bm.jit(self.step)
+        super().__init__(*args, **kwargs)
 
-    def make_conn(self):
-        # Store one translated kernel rather than a 65536-by-65536 dense matrix.
-        self.x = bm.linspace(self.z_min, self.z_max, self.length, endpoint=False)
-        return self.kernel
+    def make_connection(self):
+        @jax.vmap
+        def kernel_row(d):
+            # d: (cell_num,) geodesic distances from one cell to all others
+            return self.J0 * bm.exp(-0.5 * bm.square(d / self.a)) / (2 * bm.pi * self.a**2)
 
-    def _accel_Irec(self, flat_rate):
-        field = flat_rate.reshape(self.kernel.shape)
-        return jnp.fft.irfft2(self.spectrum * jnp.fft.rfft2(field), s=field.shape).ravel()
+        return kernel_row(self.D)
 
-    def step(self, drive):
-        zeros = jnp.zeros_like(self.u.value)
-        old_v = self.v.value[self.row, self.col]
-        super().update(zeros.at[self.row, self.col].set(drive))
-        u = jnp.maximum(self.u.value[self.row, self.col], 0.)
-        self.u.value = zeros.at[self.row, self.col].set(u)
-        # Fig. 5 rectifies U before updating V, and both fields vanish off the maze.
-        v = old_v + self.step_dt / self.tau_v * (-old_v + self.m * u)
-        self.v.value = zeros.at[self.row, self.col].set(v)
-        squared = u ** 2
-        return squared / (1 + self.k * jnp.sum(squared)), v
-
-
-class GeodesicMazeSheet(MazeSheet):
-    """Replace only the recurrent operator of the Fig. 5 CANN."""
-
-    def __init__(self, weights, kernel, row, col, **parameters):
-        bm.enable_x64()
-        self.weights = bm.Variable(jnp.asarray(weights))
-        super().__init__(kernel, row, col, **parameters)
-
-    def _accel_Irec(self, flat_rate):
-        field = flat_rate.reshape(self.kernel.shape)
-        recurrence = self.weights.value @ field[self.row, self.col]
-        return jnp.zeros_like(field).at[self.row, self.col].set(recurrence).ravel()
+    def input_bump(self, animal_pos):
+        cell_idx = self.get_geodesic_index_by_pos(animal_pos)
+        # An invalid position yields -1; clip it and zero the bump instead.
+        d = self.D[bm.maximum(cell_idx, 0)]
+        bump = self.A * bm.exp(-0.5 * bm.square(d / (2 * self.a)))
+        return bm.where(cell_idx >= 0, bump, bm.zeros_like(bump))

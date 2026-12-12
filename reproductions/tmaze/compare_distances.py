@@ -12,18 +12,19 @@ from alternation import (ACTIVITY_CORNER_COLS, CUE_Y_RAD, INPUT_CORNER_COLS, N,
                          PROBE_RATE_TO_HZ, maze_mask, simulate, summarize)
 
 CONDITIONS = ("euclidean", "geodesic")
-TITLES = ("Periodic Euclidean · paper model", "Grid geodesic · CANNs navigation")
+BACKENDS = ("numpy", "canns")  # The paper sheet and the place-cell network.
+TITLES = ("Periodic Euclidean · paper model", "Grid geodesic · CANNs place cells")
 BLUE, RED = "#2468a0", "#ba493f"
 
 
 def run(out, seed):
-    for metric in CONDITIONS:
+    for backend, metric in zip(BACKENDS, CONDITIONS):
         times, frames = [], []
         def capture(i, time, field):
             if i % 50 == 0:
                 times.append(time)
                 frames.append(field.T[::-1, ::-1].astype(np.float32))
-        trace = simulate(seed, observe=capture, metric=metric)
+        trace = simulate(seed, backend, observe=capture, metric=metric)
         _, indices = summarize(trace)
         np.savez_compressed(out/f"{metric}.npz", trace=trace, indices=indices,
                             times=times, frames=frames, seed=seed)
